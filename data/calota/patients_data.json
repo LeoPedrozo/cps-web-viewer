@@ -1435,7 +1435,14 @@
           -22.314,
           -18.962,
           -16.886
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p001_s12_fixed_ct.png",
+          "mr": "images/calota/p001_s12_sin_registro_mr.png",
+          "overlay": "images/calota/p001_s12_sin_registro_overlay.png",
+          "checkerboard": "images/calota/p001_s12_sin_registro_checkerboard.png",
+          "diff": "images/calota/p001_s12_sin_registro_diff.png"
+        }
       },
       "mi_directo": {
         "method_id": "mi_directo",
@@ -2349,7 +2356,14 @@
           -12.461,
           -8.751,
           -6.363
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p001_s12_fixed_ct.png",
+          "mr": "images/calota/p001_s12_mi_directo_mr.png",
+          "overlay": "images/calota/p001_s12_mi_directo_overlay.png",
+          "checkerboard": "images/calota/p001_s12_mi_directo_checkerboard.png",
+          "diff": "images/calota/p001_s12_mi_directo_diff.png"
+        }
       },
       "cps_aislado": {
         "method_id": "cps_aislado",
@@ -3263,7 +3277,14 @@
           -0.37,
           0.609,
           0.338
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p001_s12_fixed_ct.png",
+          "mr": "images/calota/p001_s12_cps_aislado_mr.png",
+          "overlay": "images/calota/p001_s12_cps_aislado_overlay.png",
+          "checkerboard": "images/calota/p001_s12_cps_aislado_checkerboard.png",
+          "diff": "images/calota/p001_s12_cps_aislado_diff.png"
+        }
       },
       "cps_mattes": {
         "method_id": "cps_mattes",
@@ -4177,7 +4198,14 @@
           -1.394,
           -0.418,
           -0.691
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p001_s12_fixed_ct.png",
+          "mr": "images/calota/p001_s12_cps_mattes_mr.png",
+          "overlay": "images/calota/p001_s12_cps_mattes_overlay.png",
+          "checkerboard": "images/calota/p001_s12_cps_mattes_checkerboard.png",
+          "diff": "images/calota/p001_s12_cps_mattes_diff.png"
+        }
       },
       "cps_ants": {
         "method_id": "cps_ants",
@@ -5091,7 +5119,14 @@
           1.133,
           2.117,
           1.849
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p001_s12_fixed_ct.png",
+          "mr": "images/calota/p001_s12_cps_ants_mr.png",
+          "overlay": "images/calota/p001_s12_cps_ants_overlay.png",
+          "checkerboard": "images/calota/p001_s12_cps_ants_checkerboard.png",
+          "diff": "images/calota/p001_s12_cps_ants_diff.png"
+        }
       },
       "cps_gradient": {
         "method_id": "cps_gradient",
@@ -6005,7 +6040,14 @@
           -0.098,
           0.891,
           0.629
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p001_s12_fixed_ct.png",
+          "mr": "images/calota/p001_s12_cps_gradient_mr.png",
+          "overlay": "images/calota/p001_s12_cps_gradient_overlay.png",
+          "checkerboard": "images/calota/p001_s12_cps_gradient_checkerboard.png",
+          "diff": "images/calota/p001_s12_cps_gradient_diff.png"
+        }
       }
     }
   },
@@ -7445,7 +7487,14 @@
           -34.295,
           -31.063,
           -28.658
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p002_s12_fixed_ct.png",
+          "mr": "images/calota/p002_s12_sin_registro_mr.png",
+          "overlay": "images/calota/p002_s12_sin_registro_overlay.png",
+          "checkerboard": "images/calota/p002_s12_sin_registro_checkerboard.png",
+          "diff": "images/calota/p002_s12_sin_registro_diff.png"
+        }
       },
       "mi_directo": {
         "method_id": "mi_directo",
@@ -8359,7 +8408,14 @@
           -13.751,
           -10.267,
           -7.666
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p002_s12_fixed_ct.png",
+          "mr": "images/calota/p002_s12_mi_directo_mr.png",
+          "overlay": "images/calota/p002_s12_mi_directo_overlay.png",
+          "checkerboard": "images/calota/p002_s12_mi_directo_checkerboard.png",
+          "diff": "images/calota/p002_s12_mi_directo_diff.png"
+        }
       },
       "cps_aislado": {
         "method_id": "cps_aislado",
@@ -9273,7 +9329,14 @@
           -2.221,
           -1.295,
           -1.184
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p002_s12_fixed_ct.png",
+          "mr": "images/calota/p002_s12_cps_aislado_mr.png",
+          "overlay": "images/calota/p002_s12_cps_aislado_overlay.png",
+          "checkerboard": "images/calota/p002_s12_cps_aislado_checkerboard.png",
+          "diff": "images/calota/p002_s12_cps_aislado_diff.png"
+        }
       },
       "cps_mattes": {
         "method_id": "cps_mattes",
@@ -10187,7 +10250,14 @@
           1.05,
           2.02,
           2.178
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p002_s12_fixed_ct.png",
+          "mr": "images/calota/p002_s12_cps_mattes_mr.png",
+          "overlay": "images/calota/p002_s12_cps_mattes_overlay.png",
+          "checkerboard": "images/calota/p002_s12_cps_mattes_checkerboard.png",
+          "diff": "images/calota/p002_s12_cps_mattes_diff.png"
+        }
       },
       "cps_ants": {
         "method_id": "cps_ants",
@@ -11101,7 +11171,14 @@
           -1.383,
           -0.45,
           -0.33
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p002_s12_fixed_ct.png",
+          "mr": "images/calota/p002_s12_cps_ants_mr.png",
+          "overlay": "images/calota/p002_s12_cps_ants_overlay.png",
+          "checkerboard": "images/calota/p002_s12_cps_ants_checkerboard.png",
+          "diff": "images/calota/p002_s12_cps_ants_diff.png"
+        }
       },
       "cps_gradient": {
         "method_id": "cps_gradient",
@@ -12015,7 +12092,14 @@
           -0.389,
           0.554,
           0.682
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p002_s12_fixed_ct.png",
+          "mr": "images/calota/p002_s12_cps_gradient_mr.png",
+          "overlay": "images/calota/p002_s12_cps_gradient_overlay.png",
+          "checkerboard": "images/calota/p002_s12_cps_gradient_checkerboard.png",
+          "diff": "images/calota/p002_s12_cps_gradient_diff.png"
+        }
       }
     }
   },
@@ -13455,7 +13539,14 @@
           44.393,
           46.767,
           46.736
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p104_s12_fixed_ct.png",
+          "mr": "images/calota/p104_s12_sin_registro_mr.png",
+          "overlay": "images/calota/p104_s12_sin_registro_overlay.png",
+          "checkerboard": "images/calota/p104_s12_sin_registro_checkerboard.png",
+          "diff": "images/calota/p104_s12_sin_registro_diff.png"
+        }
       },
       "mi_directo": {
         "method_id": "mi_directo",
@@ -14369,7 +14460,14 @@
           49.04,
           51.435,
           51.357
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p104_s12_fixed_ct.png",
+          "mr": "images/calota/p104_s12_mi_directo_mr.png",
+          "overlay": "images/calota/p104_s12_mi_directo_overlay.png",
+          "checkerboard": "images/calota/p104_s12_mi_directo_checkerboard.png",
+          "diff": "images/calota/p104_s12_mi_directo_diff.png"
+        }
       },
       "cps_aislado": {
         "method_id": "cps_aislado",
@@ -15283,7 +15381,14 @@
           32.33,
           37.87,
           38.782
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p104_s12_fixed_ct.png",
+          "mr": "images/calota/p104_s12_cps_aislado_mr.png",
+          "overlay": "images/calota/p104_s12_cps_aislado_overlay.png",
+          "checkerboard": "images/calota/p104_s12_cps_aislado_checkerboard.png",
+          "diff": "images/calota/p104_s12_cps_aislado_diff.png"
+        }
       },
       "cps_mattes": {
         "method_id": "cps_mattes",
@@ -16197,7 +16302,14 @@
           34.891,
           40.411,
           41.299
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p104_s12_fixed_ct.png",
+          "mr": "images/calota/p104_s12_cps_mattes_mr.png",
+          "overlay": "images/calota/p104_s12_cps_mattes_overlay.png",
+          "checkerboard": "images/calota/p104_s12_cps_mattes_checkerboard.png",
+          "diff": "images/calota/p104_s12_cps_mattes_diff.png"
+        }
       },
       "cps_ants": {
         "method_id": "cps_ants",
@@ -17111,7 +17223,14 @@
           33.384,
           38.912,
           39.803
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p104_s12_fixed_ct.png",
+          "mr": "images/calota/p104_s12_cps_ants_mr.png",
+          "overlay": "images/calota/p104_s12_cps_ants_overlay.png",
+          "checkerboard": "images/calota/p104_s12_cps_ants_checkerboard.png",
+          "diff": "images/calota/p104_s12_cps_ants_diff.png"
+        }
       },
       "cps_gradient": {
         "method_id": "cps_gradient",
@@ -18025,7 +18144,14 @@
           25.999,
           31.355,
           32.389
-        ]
+        ],
+        "filters": {
+          "ct": "images/calota/p104_s12_fixed_ct.png",
+          "mr": "images/calota/p104_s12_cps_gradient_mr.png",
+          "overlay": "images/calota/p104_s12_cps_gradient_overlay.png",
+          "checkerboard": "images/calota/p104_s12_cps_gradient_checkerboard.png",
+          "diff": "images/calota/p104_s12_cps_gradient_diff.png"
+        }
       }
     }
   }

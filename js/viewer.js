@@ -1,12 +1,14 @@
 /**
- * viewer.js - Motor de Renderizado HTML5 Canvas de Alto Rendimiento
- * Soporta filtros biomédicos en tiempo real:
- * - Superposición Falso Color Bimodal (Verde=Fijo / Magenta=Móvil)
- * - Tablero de Ajedrez Dinámico (Checkerboard 4x4 a 32x32)
- * - Mezcla Continua de Opacidad (Alpha Blending 0-100%)
- * - Mapa de Calor de Diferencia Absoluta Residual (Paleta Inferno/Magma)
- * - Efecto Cortina Dividida (Split Curtain / Swipe interactivo)
- * - Zoom y Pan interactivo con matriz de transformación y reset de vista.
+ * viewer.js - Motor de Renderizado HTML5 Canvas Científico
+ * Modo Claro (Light Theme) con Carga Directa de Filtros Precalculados:
+ * - Superposición Falso Color Bimodal (Verde CT / Magenta RM)
+ * - Tablero de Ajedrez 8x8 (Checkerboard)
+ * - Mapa de Calor de Diferencia Residual (Inferno)
+ * - Solo Tomografía CT Fija
+ * - Solo Resonancia RM Móvil
+ * - Mezcla Continua de Opacidad (Alpha Blend)
+ * - Cortina Dividida (Split Curtain / Swipe)
+ * - Zoom y Pan fluido centrado en el cursor con botón de reset
  */
 
 class ScientificViewer {
@@ -27,69 +29,36 @@ class ScientificViewer {
     this.startPanY = 0;
 
     // Estado de filtros
-    this.activeFilter = "false_color"; // 'false_color' | 'checkerboard' | 'alpha_blend' | 'difference' | 'split_curtain'
-    this.checkerSize = 8;             // 4 a 32
-    this.alphaValue = 0.5;            // 0.0 a 1.0
-    this.splitPos = 0.5;              // 0.0 a 1.0 (posición del corte cortina)
+    this.activeFilter = "overlay"; // 'overlay' | 'checkerboard' | 'diff' | 'ct' | 'mr' | 'alpha_blend' | 'split_curtain'
+    this.alphaValue = 0.5;
+    this.splitPos = 0.5;
     this.isDraggingCurtain = false;
 
-    // Imágenes y buffers en memoria
-    this.fixedImage = null;
-    this.movingImage = null;
-    this.fixedImageData = null;
-    this.movingImageData = null;
+    // Imágenes precalculadas en memoria
+    this.currentImage = null;
+    this.fixedImage = null;   // CT fija
+    this.movingImage = null;  // RM móvil
 
-    // Offscreen canvas para precomputación de buffers de píxeles
-    this.offscreenCanvas = document.createElement("canvas");
-    this.offscreenCanvas.width = this.imgWidth;
-    this.offscreenCanvas.height = this.imgHeight;
-    this.offCtx = this.offscreenCanvas.getContext("2d", { willReadFrequently: true });
+    this.imageUrls = {};
+    this.imageCache = {};
 
-    this.blendCache = {
-      falseColor: null,
-      difference: null,
-      dirty: true
-    };
-
-    // Paleta Magma precalculada (256 colores RGBA)
-    this.magmaPalette = this.generateMagmaPalette();
-
-    // Enlace de eventos del ratón
     this.setupEventListeners();
     this.resizeCanvas();
     window.addEventListener("resize", () => this.resizeCanvas());
   }
 
-  generateMagmaPalette() {
-    const palette = new Uint32Array(256);
-    // Interpolación Magma/Inferno: Negro -> Púrpura -> Magenta -> Naranja -> Amarillo -> Blanco
-    for (let i = 0; i < 256; i++) {
-      const t = i / 255;
-      let r, g, b;
-      if (t < 0.25) {
-        const u = t / 0.25;
-        r = Math.round(15 + 60 * u);
-        g = Math.round(10 + 15 * u);
-        b = Math.round(30 + 80 * u);
-      } else if (t < 0.5) {
-        const u = (t - 0.25) / 0.25;
-        r = Math.round(75 + 115 * u);
-        g = Math.round(25 + 30 * u);
-        b = Math.round(110 - 20 * u);
-      } else if (t < 0.75) {
-        const u = (t - 0.5) / 0.25;
-        r = Math.round(190 + 55 * u);
-        g = Math.round(55 + 95 * u);
-        b = Math.round(90 - 55 * u);
-      } else {
-        const u = (t - 0.75) / 0.25;
-        r = Math.round(245 + 10 * u);
-        g = Math.round(150 + 95 * u);
-        b = Math.round(35 + 180 * u);
-      }
-      palette[i] = (255 << 24) | (b << 16) | (g << 8) | r;
-    }
-    return palette;
+  screenToImage(screenX, screenY) {
+    return {
+      x: (screenX - this.panX) / this.scale,
+      y: (screenY - this.panY) / this.scale
+    };
+  }
+
+  imageToScreen(imgX, imgY) {
+    return {
+      x: this.panX + imgX * this.scale,
+      y: this.panY + imgY * this.scale
+    };
   }
 
   resizeCanvas() {
@@ -108,10 +77,10 @@ class ScientificViewer {
 
   resetView() {
     if (!this.canvas.width || !this.canvas.height) return;
-    const padding = 40;
+    const padding = 32;
     const availW = this.canvas.width - padding * 2;
     const availH = this.canvas.height - padding * 2;
-    const scaleFactor = Math.min(availW / this.imgWidth, availH / this.imgHeight, 1.3);
+    const scaleFactor = Math.min(availW / this.imgWidth, availH / this.imgHeight, 1.4);
     this.scale = Math.max(scaleFactor, 0.4);
     this.panX = (this.canvas.width - this.imgWidth * this.scale) / 2;
     this.panY = (this.canvas.height - this.imgHeight * this.scale) / 2;
@@ -126,7 +95,7 @@ class ScientificViewer {
       const mouseY = e.clientY - rect.top;
 
       const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
-      const newScale = Math.min(Math.max(this.scale * zoomFactor, 0.3), 10.0);
+      const newScale = Math.min(Math.max(this.scale * zoomFactor, 0.3), 12.0);
 
       this.panX = mouseX - (mouseX - this.panX) * (newScale / this.scale);
       this.panY = mouseY - (mouseY - this.panY) * (newScale / this.scale);
@@ -137,7 +106,8 @@ class ScientificViewer {
     }, { passive: false });
 
     this.canvas.addEventListener("mousedown", (e) => {
-      if (e.button === 1 || e.shiftKey || e.altKey) { // Pan con botón medio o Shift
+      // Arrastrar con botón medio, Shift o botón izquierdo si no interactúa con cortina
+      if (e.button === 1 || e.shiftKey || e.altKey) {
         this.isPanning = true;
         this.startPanX = e.clientX - this.panX;
         this.startPanY = e.clientY - this.panY;
@@ -145,249 +115,183 @@ class ScientificViewer {
         return;
       }
 
-      // Comprobar si el clic está sobre el tirador de la cortina
       if (this.activeFilter === "split_curtain") {
         const rect = this.canvas.getBoundingClientRect();
         const mouseX = e.clientX - rect.left;
         const curtainScreenX = this.panX + this.splitPos * this.imgWidth * this.scale;
-        if (Math.abs(mouseX - curtainScreenX) < 16) {
+        if (Math.abs(mouseX - curtainScreenX) < 18) {
           this.isDraggingCurtain = true;
-          this.canvas.style.cursor = "col-resize";
+          this.canvas.style.cursor = "ew-resize";
           return;
         }
       }
 
-      // Pan general con botón izquierdo si no se interactúa con landmarks
-      if (e.button === 0 && !this.pointSelectedByCPS) {
-        this.isPanning = true;
-        this.startPanX = e.clientX - this.panX;
-        this.startPanY = e.clientY - this.panY;
-        this.canvas.style.cursor = "grabbing";
-      }
+      // Si no es clic en cortina, permitir pan con botón izquierdo
+      this.isPanning = true;
+      this.startPanX = e.clientX - this.panX;
+      this.startPanY = e.clientY - this.panY;
+      this.canvas.style.cursor = "grabbing";
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (this.isDraggingCurtain) {
-        const rect = this.canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const imgX = (mouseX - this.panX) / (this.imgWidth * this.scale);
-        this.splitPos = Math.max(0.01, Math.min(0.99, imgX));
-        this.render();
-        if (this.onCurtainChange) this.onCurtainChange(this.splitPos);
-        return;
-      }
-
       if (this.isPanning) {
         this.panX = e.clientX - this.startPanX;
         this.panY = e.clientY - this.startPanY;
         this.render();
         if (this.onViewChange) this.onViewChange(this.scale, this.panX, this.panY);
+        return;
+      }
+
+      if (this.isDraggingCurtain) {
+        const rect = this.canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const normX = (mouseX - this.panX) / (this.imgWidth * this.scale);
+        this.splitPos = Math.min(Math.max(normX, 0.02), 0.98);
+        this.render();
+        if (this.onCurtainChange) this.onCurtainChange(this.splitPos);
       }
     });
 
     window.addEventListener("mouseup", () => {
-      if (this.isPanning) {
-        this.isPanning = false;
-        this.canvas.style.cursor = "default";
-      }
-      if (this.isDraggingCurtain) {
-        this.isDraggingCurtain = false;
-        this.canvas.style.cursor = "default";
-      }
+      this.isPanning = false;
+      this.isDraggingCurtain = false;
+      this.canvas.style.cursor = "crosshair";
     });
   }
 
-  // Carga asíncrona de imágenes médicas
+  // Carga asíncrona de imágenes médicas precalculadas con caché
+  loadImage(src) {
+    if (!src) return Promise.resolve(null);
+    if (this.imageCache[src]) return Promise.resolve(this.imageCache[src]);
+
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        this.imageCache[src] = img;
+        resolve(img);
+      };
+      img.onerror = () => {
+        console.warn(`[Viewer] No se pudo cargar: ${src}`);
+        resolve(null);
+      };
+      img.src = src;
+    });
+  }
+
+  // Compatibilidad con carga tradicional de pares de imágenes
   async loadImages(fixedSrc, movingSrc) {
-    this.blendCache.dirty = true;
-    const loadPromise = (src) => {
-      return new Promise((resolve) => {
-        if (!src) return resolve(null);
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => resolve(img);
-        img.onerror = () => {
-          console.warn(`[Viewer] Imagen no encontrada: ${src}. Usando generador procedural.`);
-          resolve(null);
-        };
-        img.src = src;
-      });
-    };
+    return this.setFilters({
+      ct: fixedSrc,
+      mr: movingSrc,
+      overlay: fixedSrc
+    });
+  }
 
-    const [fImg, mImg] = await Promise.all([loadPromise(fixedSrc), loadPromise(movingSrc)]);
-    this.fixedImage = fImg || this.createProceduralBrain("CT");
-    this.movingImage = mImg || this.createProceduralBrain("MR");
+  // Configura las URLs de los filtros precalculados para el caso actual
+  async setFilters(filters) {
+    this.imageUrls = filters || {};
 
-    this.extractImageData();
+    // Cargar en paralelo las imágenes principales
+    const promises = [
+      this.loadImage(this.imageUrls.ct).then(img => this.fixedImage = img),
+      this.loadImage(this.imageUrls.mr).then(img => this.movingImage = img)
+    ];
+
+    // Cargar también el filtro activo actual
+    let activeSrc = this.imageUrls[this.activeFilter] || this.imageUrls.overlay || this.imageUrls.ct;
+    promises.push(this.loadImage(activeSrc).then(img => this.currentImage = img));
+
+    await Promise.all(promises);
     this.render();
   }
 
-  // Generador de respaldo de cortes cerebrales procedurales
-  createProceduralBrain(modality) {
-    const c = document.createElement("canvas");
-    c.width = this.imgWidth;
-    c.height = this.imgHeight;
-    const ctx = c.getContext("2d");
+  // Cambia el filtro activo y actualiza la imagen
+  async setFilter(filterType) {
+    this.activeFilter = filterType;
 
-    ctx.fillStyle = "#0a0f1d";
-    ctx.fillRect(0, 0, 512, 512);
+    let targetSrc = null;
+    if (filterType === "overlay") targetSrc = this.imageUrls.overlay;
+    else if (filterType === "checkerboard") targetSrc = this.imageUrls.checkerboard;
+    else if (filterType === "diff") targetSrc = this.imageUrls.diff;
+    else if (filterType === "ct") targetSrc = this.imageUrls.ct;
+    else if (filterType === "mr") targetSrc = this.imageUrls.mr;
 
-    const isCT = modality === "CT";
-
-    // Hueso / Calota craneal externa
-    ctx.strokeStyle = isCT ? "#f8fafc" : "#64748b";
-    ctx.lineWidth = isCT ? 14 : 7;
-    ctx.beginPath();
-    ctx.ellipse(256, 256, 175, 210, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Tejido cerebral / Parénquima
-    ctx.fillStyle = isCT ? "#475569" : "#94a3b8";
-    ctx.beginPath();
-    ctx.ellipse(256, 256, 160, 195, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Circunvoluciones y surcos
-    ctx.strokeStyle = isCT ? "#1e293b" : "#475569";
-    ctx.lineWidth = 3;
-    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
-      ctx.beginPath();
-      ctx.moveTo(256 + Math.cos(angle) * 110, 256 + Math.sin(angle) * 130);
-      ctx.lineTo(256 + Math.cos(angle) * 155, 256 + Math.sin(angle) * 185);
-      ctx.stroke();
+    if (targetSrc) {
+      this.currentImage = await this.loadImage(targetSrc);
     }
-
-    // Ventrículos cerebrales
-    ctx.fillStyle = isCT ? "#0f172a" : "#0284c7"; // LCR oscuro en CT, hiperintenso en T2/PD
-    ctx.beginPath();
-    ctx.ellipse(230, 245, 18, 48, 0.15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(282, 245, 18, 48, -0.15, 0, Math.PI * 2);
-    ctx.fill();
-
-    const img = new Image();
-    img.src = c.toDataURL();
-    return img;
-  }
-
-  extractImageData() {
-    this.offCtx.clearRect(0, 0, 512, 512);
-    this.offCtx.drawImage(this.fixedImage, 0, 0, 512, 512);
-    this.fixedImageData = this.offCtx.getImageData(0, 0, 512, 512);
-
-    this.offCtx.clearRect(0, 0, 512, 512);
-    this.offCtx.drawImage(this.movingImage, 0, 0, 512, 512);
-    this.movingImageData = this.offCtx.getImageData(0, 0, 512, 512);
-
-    this.blendCache.dirty = true;
-  }
-
-  buildFalseColorBuffer() {
-    if (!this.fixedImageData || !this.movingImageData) return null;
-    const fData = this.fixedImageData.data;
-    const mData = this.movingImageData.data;
-    const outImg = this.offCtx.createImageData(512, 512);
-    const outData = outImg.data;
-    const len = fData.length;
-
-    // Falso color bimodal:
-    // Verde = Fija (CT) -> Canal G
-    // Magenta = Móvil (MR) -> Canales R y B
-    for (let i = 0; i < len; i += 4) {
-      const fixedLum = fData[i];       // Escala de grises fija
-      const movingLum = mData[i];     // Escala de grises móvil
-
-      outData[i] = movingLum;          // R: Magenta
-      outData[i + 1] = fixedLum;       // G: Verde fijo
-      outData[i + 2] = movingLum;      // B: Magenta
-      outData[i + 3] = 255;            // Alfa opaco
-    }
-
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    c.getContext("2d").putImageData(outImg, 0, 0);
-    return c;
-  }
-
-  buildDifferenceBuffer() {
-    if (!this.fixedImageData || !this.movingImageData) return null;
-    const fData = this.fixedImageData.data;
-    const mData = this.movingImageData.data;
-    const outImg = this.offCtx.createImageData(512, 512);
-    const buf32 = new Uint32Array(outImg.data.buffer);
-    const numPixels = 512 * 512;
-
-    for (let i = 0; i < numPixels; i++) {
-      const idx4 = i * 4;
-      const diff = Math.abs(fData[idx4] - mData[idx4]);
-      // Mapear con paleta Magma
-      buf32[i] = this.magmaPalette[diff];
-    }
-
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    c.getContext("2d").putImageData(outImg, 0, 0);
-    return c;
+    this.render();
   }
 
   render() {
     const { ctx, canvas } = this;
     if (!canvas.width || !canvas.height) return;
 
-    // Limpiar fondo con dark theme médico (#0b0f19)
-    ctx.fillStyle = "#0b0f19";
+    // Fondo limpio en Tema Claro (#f8fafc)
+    ctx.fillStyle = "#f8fafc";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Dibujar cuadrícula sutil de fondo
+    // Cuadrícula médica sutil
     this.drawBackgroundGrid();
-
-    if (!this.fixedImage || !this.movingImage) {
-      this.drawLoadingState();
-      return;
-    }
 
     // Guardar contexto para aplicar transformación Zoom & Pan
     ctx.save();
     ctx.translate(this.panX, this.panY);
     ctx.scale(this.scale, this.scale);
 
-    // Renderizado según filtro activo
-    switch (this.activeFilter) {
-      case "false_color":
-        this.renderFalseColor();
-        break;
-      case "checkerboard":
-        this.renderCheckerboard();
-        break;
-      case "alpha_blend":
-        this.renderAlphaBlend();
-        break;
-      case "difference":
-        this.renderDifference();
-        break;
-      case "split_curtain":
-        this.renderSplitCurtain();
-        break;
-      default:
-        this.renderFalseColor();
+    // Dibujar la imagen médica
+    if (this.activeFilter === "alpha_blend" && this.fixedImage && this.movingImage) {
+      // Mezcla continua entre CT y RM
+      ctx.drawImage(this.fixedImage, 0, 0, 512, 512);
+      ctx.globalAlpha = this.alphaValue;
+      ctx.drawImage(this.movingImage, 0, 0, 512, 512);
+      ctx.globalAlpha = 1.0;
+    } else if (this.activeFilter === "split_curtain" && this.fixedImage && this.movingImage) {
+      // Cortina dividida: Izquierda CT, Derecha RM
+      const cutPx = Math.round(this.splitPos * 512);
+      // Parte izquierda (CT)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, cutPx, 512);
+      ctx.clip();
+      ctx.drawImage(this.fixedImage, 0, 0, 512, 512);
+      ctx.restore();
+
+      // Parte derecha (RM)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cutPx, 0, 512 - cutPx, 512);
+      ctx.clip();
+      ctx.drawImage(this.movingImage, 0, 0, 512, 512);
+      ctx.restore();
+    } else if (this.currentImage) {
+      // Dibujar imagen precalculada directa (Falso Color, Checkerboard, Diff, CT o MR)
+      ctx.drawImage(this.currentImage, 0, 0, 512, 512);
+    } else if (this.fixedImage) {
+      ctx.drawImage(this.fixedImage, 0, 0, 512, 512);
+    } else {
+      // Placeholder elegante si está cargando
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "14px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Cargando imagen médica...", 256, 256);
     }
 
-    // Borde de la imagen médica
-    ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
-    ctx.lineWidth = 1 / this.scale;
+    // Marco clínico delimitador de la tomografía
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.5 / this.scale;
     ctx.strokeRect(0, 0, this.imgWidth, this.imgHeight);
 
-    // Si existe capa vectorial CPS adjunta, dibujarla en este espacio de coordenadas
+    // Dibujar capa vectorial CPS en el mismo espacio físico
     if (this.cpsRenderer) {
       this.cpsRenderer.draw(ctx, this.scale);
     }
 
     ctx.restore();
 
-    // Dibujar elementos de pantalla fijos (como la línea guía de la cortina)
+    // Dibujar línea divisoria si la cortina está activa
     if (this.activeFilter === "split_curtain") {
       this.drawCurtainOverlay();
     }
@@ -395,9 +299,9 @@ class ScientificViewer {
 
   drawBackgroundGrid() {
     const { ctx, canvas } = this;
-    ctx.strokeStyle = "rgba(30, 41, 59, 0.4)";
+    ctx.strokeStyle = "#edf2f7";
     ctx.lineWidth = 1;
-    const gridSize = 40;
+    const gridSize = 32;
     const startX = (this.panX % (gridSize * this.scale));
     const startY = (this.panY % (gridSize * this.scale));
 
@@ -411,159 +315,38 @@ class ScientificViewer {
     ctx.stroke();
   }
 
-  renderFalseColor() {
-    if (this.blendCache.dirty || !this.blendCache.falseColor) {
-      this.blendCache.falseColor = this.buildFalseColorBuffer();
-      this.blendCache.dirty = false;
-    }
-    if (this.blendCache.falseColor) {
-      this.ctx.drawImage(this.blendCache.falseColor, 0, 0);
-    }
-  }
-
-  renderCheckerboard() {
-    const { ctx } = this;
-    const k = this.checkerSize;
-    const step = this.imgWidth / k;
-
-    // Primero dibujar la imagen fija completa
-    ctx.drawImage(this.fixedImage, 0, 0, 512, 512);
-
-    // Dibujar los cuadros alternos de la imagen móvil
-    for (let row = 0; row < k; row++) {
-      for (let col = 0; col < k; col++) {
-        if ((row + col) % 2 === 1) {
-          const sx = col * step;
-          const sy = row * step;
-          ctx.drawImage(this.movingImage, sx, sy, step, step, sx, sy, step, step);
-        }
-      }
-    }
-
-    // Líneas de cuadrícula sutiles del checkerboard
-    ctx.strokeStyle = "rgba(6, 182, 212, 0.25)";
-    ctx.lineWidth = 1 / this.scale;
-    ctx.beginPath();
-    for (let i = 0; i <= k; i++) {
-      ctx.moveTo(i * step, 0); ctx.lineTo(i * step, 512);
-      ctx.moveTo(0, i * step); ctx.lineTo(512, i * step);
-    }
-    ctx.stroke();
-  }
-
-  renderAlphaBlend() {
-    const { ctx } = this;
-    ctx.globalAlpha = 1.0;
-    ctx.drawImage(this.fixedImage, 0, 0, 512, 512);
-
-    ctx.globalAlpha = this.alphaValue;
-    ctx.drawImage(this.movingImage, 0, 0, 512, 512);
-    ctx.globalAlpha = 1.0;
-  }
-
-  renderDifference() {
-    if (this.blendCache.dirty || !this.blendCache.difference) {
-      this.blendCache.difference = this.buildDifferenceBuffer();
-      this.blendCache.dirty = false;
-    }
-    if (this.blendCache.difference) {
-      this.ctx.drawImage(this.blendCache.difference, 0, 0);
-    }
-  }
-
-  renderSplitCurtain() {
-    const { ctx } = this;
-    const splitX = Math.round(this.splitPos * this.imgWidth);
-
-    // Lado izquierdo: Imagen Fija
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, splitX, 512);
-    ctx.clip();
-    ctx.drawImage(this.fixedImage, 0, 0, 512, 512);
-    ctx.restore();
-
-    // Lado derecho: Imagen Móvil
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(splitX, 0, 512 - splitX, 512);
-    ctx.clip();
-    ctx.drawImage(this.movingImage, 0, 0, 512, 512);
-    ctx.restore();
-
-    // Línea de división en espacio de coordenadas de la imagen
-    ctx.strokeStyle = "#06b6d4";
-    ctx.lineWidth = 2 / this.scale;
-    ctx.beginPath();
-    ctx.moveTo(splitX, 0);
-    ctx.lineTo(splitX, 512);
-    ctx.stroke();
-  }
-
   drawCurtainOverlay() {
-    const { ctx, canvas } = this;
-    const screenX = this.panX + this.splitPos * this.imgWidth * this.scale;
-    const topY = Math.max(0, this.panY);
-    const bottomY = Math.min(canvas.height, this.panY + this.imgHeight * this.scale);
-    const centerY = (topY + bottomY) / 2;
+    const { ctx } = this;
+    const curtainScreenX = this.panX + this.splitPos * this.imgWidth * this.scale;
+    const topY = Math.max(this.panY, 0);
+    const bottomY = Math.min(this.panY + this.imgHeight * this.scale, this.canvas.height);
 
-    if (screenX >= 0 && screenX <= canvas.width) {
-      // Glow exterior
-      ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(screenX, topY);
-      ctx.lineTo(screenX, bottomY);
-      ctx.stroke();
+    ctx.save();
+    // Línea divisoria blanca con borde azul
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(curtainScreenX, topY);
+    ctx.lineTo(curtainScreenX, bottomY);
+    ctx.stroke();
 
-      // Línea central
-      ctx.strokeStyle = "#22d3ee";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(screenX, topY);
-      ctx.lineTo(screenX, bottomY);
-      ctx.stroke();
+    // Tirador circular central
+    const midY = (topY + bottomY) / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(curtainScreenX, midY, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
-      // Tirador central
-      ctx.fillStyle = "#0f172a";
-      ctx.strokeStyle = "#06b6d4";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(screenX, centerY, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Flechitas < >
-      ctx.fillStyle = "#22d3ee";
-      ctx.font = "bold 11px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("◂▸", screenX, centerY);
-    }
-  }
-
-  drawLoadingState() {
-    const { ctx, canvas } = this;
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = "14px 'Inter', sans-serif";
+    // Icono doble flecha
+    ctx.fillStyle = "#2563eb";
+    ctx.font = "bold 11px Inter, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Cargando corte y alineación científica...", canvas.width / 2, canvas.height / 2);
-  }
+    ctx.textBaseline = "middle";
+    ctx.fillText("◀ ▶", curtainScreenX, midY);
 
-  // Conversión entre coordenadas de pantalla y de la imagen (512x512)
-  screenToImage(sx, sy) {
-    return {
-      x: (sx - this.panX) / this.scale,
-      y: (sy - this.panY) / this.scale
-    };
-  }
-
-  imageToScreen(ix, iy) {
-    return {
-      x: this.panX + ix * this.scale,
-      y: this.panY + iy * this.scale
-    };
+    ctx.restore();
   }
 }
-
-window.ScientificViewer = ScientificViewer;

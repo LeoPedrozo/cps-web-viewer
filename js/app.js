@@ -1,6 +1,7 @@
 /**
  * app.js - Coordinador Principal de Estado e Interfaz de Usuario CPS
  * Conecta UI, DataService, ScientificViewer y CPSCanvasRenderer.
+ * Tema Claro (Light Theme) con Imágenes Médicas Reales y Filtros Precalculados SimpleITK.
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -20,15 +21,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     patientId: 1,
     slice: 12,
     method: "cps_gradient",      // 'sin_registro' | 'mi_directo' | 'cps_aislado' | 'cps_mattes' | 'cps_ants' | 'cps_gradient'
-    filter: "false_color",       // 'false_color' | 'checkerboard' | 'alpha_blend' | 'difference' | 'split_curtain'
-    angle: 30,                   // Para Experimento 3 (0, 15, 30, 45, 60, 75, 90)
+    filter: "overlay",           // 'overlay' | 'checkerboard' | 'diff' | 'ct' | 'mr' | 'alpha_blend' | 'split_curtain'
+    angle: 30,                   // Para Rejilla Sintética: 0, 15, 30, 45, 60, 75, 90
     checkerSize: 8,
     alphaValue: 0.5,
     splitPos: 0.5,
     showPoints: true,
     showVectors: true,
     showMasks: true,
-    activeTab: "comparativa",    // 'comparativa' | 'landmarks' | 'analisis_grid' | 'teoria'
+    activeTab: "comparativa",
     selectedLandmark: null
   };
 
@@ -41,7 +42,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 4. Elementos de la UI
   const ui = {
-    // Selectores principales
     expSelect: document.getElementById("exp-select"),
     patientContainer: document.getElementById("patient-control-container"),
     patientSelect: document.getElementById("patient-select"),
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     methodSelect: document.getElementById("method-select"),
     filterSelect: document.getElementById("filter-select"),
 
-    // Sliders de filtro
+    // Controles de filtro
     checkerContainer: document.getElementById("checker-control-container"),
     checkerSlider: document.getElementById("checker-slider"),
     checkerBadge: document.getElementById("checker-badge"),
@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     zoomLevelBadge: document.getElementById("zoom-level-badge")
   };
 
-  // 5. Carga Inicial de Datos
+  // 5. Carga Inicial de Datasets Científicos
   showAppLoading(true);
   try {
     const [cSummary, cPatients, vSummary, vPatients, gExp] = await Promise.all([
@@ -119,12 +119,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     dataVentPatients = vPatients;
     dataGrid = gExp;
   } catch (err) {
-    console.error("Error crítico cargando datasets:", err);
+    console.error("Error cargando datasets:", err);
   } finally {
     showAppLoading(false);
   }
 
-  // 6. Configuración de Callbacks de Interacción
+  // 6. Configuración de Callbacks del Renderizador
   cpsRenderer.onSelect = (details) => {
     state.selectedLandmark = details;
     renderAuditCard(details);
@@ -136,26 +136,76 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (details) {
         ui.mouseCoordsTracker.textContent = `Landmark #${details.index} | Fijo: (${details.fixedPx[0]}, ${details.fixedPx[1]}) | TRE: ${details.treMm} mm`;
       } else {
-        ui.mouseCoordsTracker.textContent = `Zoom: ${(viewer.scale * 100).toFixed(0)}% | Panning: Activo`;
+        ui.mouseCoordsTracker.textContent = `Zoom: ${(viewer.scale * 100).toFixed(0)}% | Panning: Activo | Imagen Real 512×512`;
       }
     }
   };
 
   viewer.onViewChange = (scale) => {
-    ui.zoomLevelBadge.textContent = `${Math.round(scale * 100)}%`;
+    if (ui.zoomLevelBadge) {
+      ui.zoomLevelBadge.textContent = `${Math.round(scale * 100)}%`;
+    }
   };
 
   viewer.onCurtainChange = (pos) => {
     state.splitPos = pos;
-    ui.curtainSlider.value = Math.round(pos * 100);
-    ui.curtainBadge.textContent = `${Math.round(pos * 100)}%`;
+    if (ui.curtainSlider) ui.curtainSlider.value = Math.round(pos * 100);
+    if (ui.curtainBadge) ui.curtainBadge.textContent = `${Math.round(pos * 100)}%`;
   };
 
-  // 7. Funciones de Actualización de Interfaz
+  // Actualizar opciones de pacientes según experimento
+  function updatePatientDropdown() {
+    if (!ui.patientSelect) return;
+    ui.patientSelect.innerHTML = "";
+
+    if (state.experiment === "calota") {
+      const calotaOptions = [
+        { id: 1, label: "Paciente 001 (Slice 12 - RIRE Calota)" },
+        { id: 2, label: "Paciente 002 (Slice 12 - RIRE Calota)" },
+        { id: 104, label: "Paciente 104 (Slice 23 - RIRE Calota)" }
+      ];
+      calotaOptions.forEach(opt => {
+        const el = document.createElement("option");
+        el.value = opt.id;
+        el.textContent = opt.label;
+        if (opt.id === state.patientId) el.selected = true;
+        ui.patientSelect.appendChild(el);
+      });
+      if (![1, 2, 104].includes(state.patientId)) {
+        state.patientId = 1;
+        ui.patientSelect.value = "1";
+      }
+    } else if (state.experiment === "ventriculos") {
+      const ventOptions = [
+        { id: 1, label: "Paciente 001 (Slice 10 - SynthSeg Ventrículos)" },
+        { id: 2, label: "Paciente 002 (Slice 10 - SynthSeg Ventrículos)" },
+        { id: 5, label: "Paciente 005 (Slice 14 - SynthSeg Ventrículos)" },
+        { id: 6, label: "Paciente 006 (Slice 14 - SynthSeg Ventrículos)" },
+        { id: 7, label: "Paciente 007 (Slice 12 - SynthSeg Ventrículos)" },
+        { id: 101, label: "Paciente 101 (Slice 22 - SynthSeg Ventrículos)" },
+        { id: 102, label: "Paciente 102 (Slice 24 - SynthSeg Ventrículos)" },
+        { id: 103, label: "Paciente 103 (Slice 28 - SynthSeg Ventrículos)" },
+        { id: 104, label: "Paciente 104 (Slice 23 - SynthSeg Ventrículos)" }
+      ];
+      ventOptions.forEach(opt => {
+        const el = document.createElement("option");
+        el.value = opt.id;
+        el.textContent = opt.label;
+        if (opt.id === state.patientId) el.selected = true;
+        ui.patientSelect.appendChild(el);
+      });
+      const validVentIds = [1, 2, 5, 6, 7, 101, 102, 103, 104];
+      if (!validVentIds.includes(state.patientId)) {
+        state.patientId = 1;
+        ui.patientSelect.value = "1";
+      }
+    }
+  }
+
+  // 7. Actualización Principal de la Vista y Filtros Precalculados
   async function updateActiveView() {
     updateFilterControlsVisibility();
 
-    // Actualizar Visor
     viewer.activeFilter = state.filter;
     viewer.checkerSize = state.checkerSize;
     viewer.alphaValue = state.alphaValue;
@@ -173,13 +223,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       const pData = dataCalotaPatients ? dataCalotaPatients[String(state.patientId)] : null;
       if (pData) {
         state.slice = pData.slice;
-        ui.sliceSlider.value = state.slice;
-        ui.sliceBadge.textContent = `Corte ${state.slice}`;
-
-        await viewer.loadImages(pData.fixed_image, pData.moving_image);
-        cpsRenderer.setData(pData, state.method, false);
+        if (ui.sliceSlider) ui.sliceSlider.value = state.slice;
+        if (ui.sliceBadge) ui.sliceBadge.textContent = `Corte ${state.slice}`;
 
         const mData = pData.methods ? pData.methods[state.method] : null;
+        const filters = (mData && mData.filters) ? mData.filters : {
+          ct: pData.fixed_image,
+          mr: pData.moving_image,
+          overlay: pData.fixed_image
+        };
+
+        await viewer.setFilters(filters);
+        await viewer.setFilter(state.filter);
+        cpsRenderer.setData(pData, state.method, false);
+
         updateMetrics(mData);
       }
     } else if (state.experiment === "ventriculos") {
@@ -190,13 +247,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       const vData = dataVentPatients ? dataVentPatients[String(state.patientId)] : null;
       if (vData) {
         state.slice = vData.slice;
-        ui.sliceSlider.value = state.slice;
-        ui.sliceBadge.textContent = `Corte ${state.slice}`;
-
-        await viewer.loadImages(vData.fixed_image, vData.moving_image);
-        cpsRenderer.setData(vData, state.method, false);
+        if (ui.sliceSlider) ui.sliceSlider.value = state.slice;
+        if (ui.sliceBadge) ui.sliceBadge.textContent = `Corte ${state.slice}`;
 
         const mData = vData.methods ? vData.methods[state.method] : null;
+        const filters = (mData && mData.filters) ? mData.filters : {
+          ct: vData.fixed_image,
+          mr: vData.moving_image,
+          overlay: vData.fixed_image
+        };
+
+        await viewer.setFilters(filters);
+        await viewer.setFilter(state.filter);
+        cpsRenderer.setData(vData, state.method, false);
+
         updateMetricsVentricles(mData);
       }
     } else if (state.experiment === "grid_sintetico") {
@@ -204,19 +268,61 @@ document.addEventListener("DOMContentLoaded", async () => {
       ui.sliceContainer.classList.add("hidden");
       ui.angleContainer.classList.remove("hidden");
 
-      // Cargar plantilla sintética
-      await viewer.loadImages("images/grid_sintetico/synthetic_brain_template.png", "images/grid_sintetico/synthetic_brain_template.png");
+      const angle = state.angle;
+      const gridFilters = {
+        ct: "images/grid_sintetico/grid_fixed_ct.png",
+        mr: `images/grid_sintetico/grid_moving_rot${angle}.png`,
+        overlay: `images/grid_sintetico/grid_rot_${angle}_overlay.png`,
+        checkerboard: `images/grid_sintetico/grid_rot_${angle}_checkerboard.png`,
+        diff: `images/grid_sintetico/grid_rot_${angle}_diff.png`
+      };
+
+      await viewer.setFilters(gridFilters);
+      await viewer.setFilter(state.filter);
+
       const angleKey = String(state.angle);
       const angleData = (dataGrid && dataGrid.by_angle) ? dataGrid.by_angle[angleKey] : null;
 
-      if (angleData && dataGrid.base_grid) {
+      if (dataGrid && dataGrid.base_grid) {
         const fullGridData = {
           base_grid: dataGrid.base_grid,
-          gt_deformed_points: angleData.gt_deformed_points,
-          methods: angleData.methods
+          gt_deformed_points: (dataGrid.recovered_points_30deg && dataGrid.recovered_points_30deg.T_true) || dataGrid.base_grid.points,
+          methods: {}
         };
+
+        const methodKeyMap = {
+          'cps_gradient': 'CPS + Afín Gradient CC',
+          'cps_ants': 'CPS + Afín ANTs CC',
+          'cps_mattes': 'CPS + Afín Mattes MI',
+          'cps_aislado': 'CPS Aislado',
+          'mi_directo': 'MI Directo (Sin CPS)',
+          'sin_registro': 'Sin Registro'
+        };
+
+        if (angleData && angleData.methods) {
+          Object.entries(methodKeyMap).forEach(([id, name]) => {
+            if (angleData.methods[name]) {
+              fullGridData.methods[id] = angleData.methods[name];
+            }
+          });
+        }
+
+        if (dataGrid.recovered_points_30deg) {
+          Object.entries(dataGrid.recovered_points_30deg).forEach(([id, pts]) => {
+            if (!fullGridData.methods[id]) fullGridData.methods[id] = {};
+            fullGridData.methods[id].recovered_points = pts;
+          });
+        }
+
+        if (dataGrid.tre_landmarks_30deg) {
+          Object.entries(dataGrid.tre_landmarks_30deg).forEach(([id, errs]) => {
+            if (!fullGridData.methods[id]) fullGridData.methods[id] = {};
+            fullGridData.methods[id].point_errors = errs;
+          });
+        }
+
         cpsRenderer.setData(null, state.method, true, fullGridData);
-        const mData = angleData.methods ? angleData.methods[state.method] : null;
+        const mData = fullGridData.methods[state.method];
         updateMetricsGrid(mData);
       }
     }
@@ -230,9 +336,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function updateFilterControlsVisibility() {
-    ui.checkerContainer.classList.toggle("hidden", state.filter !== "checkerboard");
-    ui.alphaContainer.classList.toggle("hidden", state.filter !== "alpha_blend");
-    ui.curtainContainer.classList.toggle("hidden", state.filter !== "split_curtain");
+    if (ui.checkerContainer) ui.checkerContainer.classList.add("hidden");
+    if (ui.alphaContainer) ui.alphaContainer.classList.toggle("hidden", state.filter !== "alpha_blend");
+    if (ui.curtainContainer) ui.curtainContainer.classList.toggle("hidden", state.filter !== "split_curtain");
   }
 
   function updateMetrics(mData) {
@@ -252,22 +358,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     // CPU Badge
     ui.cpuBadgeValue.textContent = `${cpu.toFixed(3)} s`;
 
-    // Estado Clínico Badge
+    // Estado Clínico Badge en Tema Claro
     if (success) {
-      ui.statusBadge.innerHTML = `<span class="pulse-indicator bg-emerald-500"></span><span class="text-emerald-400 font-semibold">APROBADO CLINICAMENTE (&lt;2mm)</span>`;
-      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-950/60 border border-emerald-500/40 text-emerald-300";
+      ui.statusBadge.innerHTML = `<span class="pulse-indicator"></span><span class="text-emerald-700 font-semibold">APROBADO CLÍNICAMENTE (&lt;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 shadow-sm";
     } else {
-      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-400 font-semibold">NO ALCANZADO (&ge;2mm)</span>`;
-      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-950/60 border border-red-500/40 text-red-300";
+      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-700 font-semibold">NO ALCANZADO (&ge;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-50 border border-red-200 text-red-800 shadow-sm";
     }
   }
 
   function updateMetricsVentricles(mData) {
     if (!mData) return;
-    const tre = mData.tre_vent_mm || 0;
-    const dsc = mData.dsc_vent || 0;
-    const cpu = mData.tiempo_s || 0;
-    const success = mData.exito_vent;
+    const tre = mData.tre_vent_mm !== undefined ? mData.tre_vent_mm : (mData.mean_tre_mm || 0);
+    const dsc = mData.dsc_vent !== undefined ? mData.dsc_vent : (mData.dsc || 0);
+    const cpu = mData.tiempo_s !== undefined ? mData.tiempo_s : (mData.cpu_time_s || 0);
+    const success = mData.exito_vent !== undefined ? mData.exito_vent : mData.success;
 
     ui.treBadgeValue.textContent = `${tre.toFixed(2)} mm`;
     ui.treBadgeContainer.className = "metric-badge " + (tre < 2.0 ? "badge-success" : (tre < 3.0 ? "badge-warning" : "badge-danger"));
@@ -275,11 +381,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     ui.cpuBadgeValue.textContent = `${cpu.toFixed(3)} s`;
 
     if (success) {
-      ui.statusBadge.innerHTML = `<span class="pulse-indicator bg-emerald-500"></span><span class="text-emerald-400 font-semibold">ÉXITO VENTRICULAR (&lt;2mm)</span>`;
-      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-950/60 border border-emerald-500/40 text-emerald-300";
+      ui.statusBadge.innerHTML = `<span class="pulse-indicator"></span><span class="text-emerald-700 font-semibold">ÉXITO VENTRICULAR (&lt;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 shadow-sm";
     } else {
-      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-400 font-semibold">ERROR ANATÓMICO (&ge;2mm)</span>`;
-      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-950/60 border border-red-500/40 text-red-300";
+      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-700 font-semibold">ERROR ANATÓMICO (&ge;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-50 border border-red-200 text-red-800 shadow-sm";
     }
   }
 
@@ -288,7 +394,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const tre = mData.tre_grid_mm || 0;
     const angErr = mData.error_angular_deg || 0;
     const cpu = mData.tiempo_s || 0;
-    const success = mData.exito_clinico;
+    const success = mData.success !== undefined ? mData.success : (tre < 2.0);
 
     ui.treBadgeValue.textContent = `${tre.toFixed(2)} mm`;
     ui.treBadgeContainer.className = "metric-badge " + (tre < 2.0 ? "badge-success" : (tre < 3.0 ? "badge-warning" : "badge-danger"));
@@ -296,11 +402,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     ui.cpuBadgeValue.textContent = `${cpu.toFixed(3)} s`;
 
     if (success) {
-      ui.statusBadge.innerHTML = `<span class="pulse-indicator bg-emerald-500"></span><span class="text-emerald-400 font-semibold">MALLA RECUPERADA (&lt;2mm)</span>`;
-      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-950/60 border border-emerald-500/40 text-emerald-300";
+      ui.statusBadge.innerHTML = `<span class="pulse-indicator"></span><span class="text-emerald-700 font-semibold">MALLA RECUPERADA (&lt;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 shadow-sm";
     } else {
-      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-400 font-semibold">COLAPSO DE MALLA (&ge;2mm)</span>`;
-      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-950/60 border border-red-500/40 text-red-300";
+      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-700 font-semibold">COLAPSO DE MALLA (&ge;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-50 border border-red-200 text-red-800 shadow-sm";
     }
   }
 
@@ -320,10 +426,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (details.isSuccess) {
       ui.auditTrePill.textContent = "CLÍNICAMENTE APROBADO (<2mm)";
-      ui.auditTrePill.className = "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-500/40";
+      ui.auditTrePill.className = "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200";
     } else {
       ui.auditTrePill.textContent = "DESVIACIÓN ELEVADA (≥2mm)";
-      ui.auditTrePill.className = "text-xs font-semibold px-2 py-0.5 rounded bg-red-950/80 text-red-400 border border-red-500/40";
+      ui.auditTrePill.className = "text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200";
     }
   }
 
@@ -347,7 +453,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       Object.entries(pData.methods).forEach(([mKey, mVal]) => {
         const isCurrent = mKey === state.method;
         const tr = document.createElement("tr");
-        tr.className = `border-b border-slate-700/50 audit-table-row ${isCurrent ? "selected" : ""}`;
+        tr.className = `border-b border-slate-200 audit-table-row ${isCurrent ? "selected" : ""}`;
         tr.onclick = () => {
           state.method = mKey;
           ui.methodSelect.value = mKey;
@@ -358,18 +464,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         const dsc = (mVal.dsc * 100).toFixed(1);
         const cpu = mVal.cpu_time_s.toFixed(3);
         const statusPill = mVal.success
-          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 font-medium">Aprobado</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-950/80 text-red-400 border border-red-500/30 font-medium">Fallido</span>`;
+          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Aprobado</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-medium">Fallido</span>`;
 
         tr.innerHTML = `
-          <td class="py-2 px-3 flex items-center gap-2">
-            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-cyan-400"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-600"></span>'}
-            <span class="${isCurrent ? "font-semibold text-cyan-300" : "text-slate-200"}">${methodLabels[mKey] || mKey}</span>
+          <td class="py-2.5 px-3 flex items-center gap-2">
+            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-blue-600"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+            <span class="${isCurrent ? "font-semibold text-blue-900" : "text-slate-800"}">${methodLabels[mKey] || mKey}</span>
           </td>
-          <td class="py-2 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-400 font-semibold" : (tre < 3.0 ? "text-amber-400" : "text-red-400")}">${tre.toFixed(2)} mm</td>
-          <td class="py-2 px-3 font-mono text-right text-slate-300">${dsc}%</td>
-          <td class="py-2 px-3 font-mono text-right text-slate-400">${cpu}s</td>
-          <td class="py-2 px-3 text-center">${statusPill}</td>
+          <td class="py-2.5 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-700 font-semibold" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-700">${dsc}%</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-500">${cpu}s</td>
+          <td class="py-2.5 px-3 text-center">${statusPill}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -380,29 +486,30 @@ document.addEventListener("DOMContentLoaded", async () => {
       Object.entries(vData.methods).forEach(([mKey, mVal]) => {
         const isCurrent = mKey === state.method;
         const tr = document.createElement("tr");
-        tr.className = `border-b border-slate-700/50 audit-table-row ${isCurrent ? "selected" : ""}`;
+        tr.className = `border-b border-slate-200 audit-table-row ${isCurrent ? "selected" : ""}`;
         tr.onclick = () => {
           state.method = mKey;
           ui.methodSelect.value = mKey;
           updateActiveView();
         };
 
-        const tre = mVal.tre_vent_mm;
-        const dsc = (mVal.dsc_vent * 100).toFixed(1);
-        const cpu = mVal.tiempo_s.toFixed(3);
-        const statusPill = mVal.exito_vent
-          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 font-medium">Aprobado</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-950/80 text-red-400 border border-red-500/30 font-medium">Fallido</span>`;
+        const tre = mVal.tre_vent_mm !== undefined ? mVal.tre_vent_mm : (mVal.mean_tre_mm || 0);
+        const dsc = ((mVal.dsc_vent !== undefined ? mVal.dsc_vent : mVal.dsc) * 100).toFixed(1);
+        const cpu = (mVal.tiempo_s !== undefined ? mVal.tiempo_s : mVal.cpu_time_s).toFixed(3);
+        const success = mVal.exito_vent !== undefined ? mVal.exito_vent : mVal.success;
+        const statusPill = success
+          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Aprobado</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-medium">Fallido</span>`;
 
         tr.innerHTML = `
-          <td class="py-2 px-3 flex items-center gap-2">
-            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-cyan-400"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-600"></span>'}
-            <span class="${isCurrent ? "font-semibold text-cyan-300" : "text-slate-200"}">${methodLabels[mKey] || mKey}</span>
+          <td class="py-2.5 px-3 flex items-center gap-2">
+            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-blue-600"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+            <span class="${isCurrent ? "font-semibold text-blue-900" : "text-slate-800"}">${methodLabels[mKey] || mKey}</span>
           </td>
-          <td class="py-2 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-400 font-semibold" : (tre < 3.0 ? "text-amber-400" : "text-red-400")}">${tre.toFixed(2)} mm</td>
-          <td class="py-2 px-3 font-mono text-right text-slate-300">${dsc}%</td>
-          <td class="py-2 px-3 font-mono text-right text-slate-400">${cpu}s</td>
-          <td class="py-2 px-3 text-center">${statusPill}</td>
+          <td class="py-2.5 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-700 font-semibold" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-700">${dsc}%</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-500">${cpu}s</td>
+          <td class="py-2.5 px-3 text-center">${statusPill}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -411,32 +518,44 @@ document.addEventListener("DOMContentLoaded", async () => {
       const angleData = dataGrid.by_angle[angleKey];
       if (!angleData || !angleData.methods) return;
 
-      Object.entries(angleData.methods).forEach(([mKey, mVal]) => {
-        const isCurrent = mKey === state.method;
+      const methodKeyMap = {
+        'cps_gradient': 'CPS + Afín Gradient CC',
+        'cps_ants': 'CPS + Afín ANTs CC',
+        'cps_mattes': 'CPS + Afín Mattes MI',
+        'cps_aislado': 'CPS Aislado',
+        'mi_directo': 'MI Directo (Sin CPS)',
+        'sin_registro': 'Sin Registro'
+      };
+
+      Object.entries(methodKeyMap).forEach(([mId, mName]) => {
+        const mVal = angleData.methods[mName];
+        if (!mVal) return;
+        const isCurrent = mId === state.method;
         const tr = document.createElement("tr");
-        tr.className = `border-b border-slate-700/50 audit-table-row ${isCurrent ? "selected" : ""}`;
+        tr.className = `border-b border-slate-200 audit-table-row ${isCurrent ? "selected" : ""}`;
         tr.onclick = () => {
-          state.method = mKey;
-          ui.methodSelect.value = mKey;
+          state.method = mId;
+          ui.methodSelect.value = mId;
           updateActiveView();
         };
 
         const tre = mVal.tre_grid_mm;
         const ang = mVal.error_angular_deg.toFixed(2);
         const cpu = mVal.tiempo_s.toFixed(3);
-        const statusPill = mVal.exito_clinico
-          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 font-medium">Recuperado</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-950/80 text-red-400 border border-red-500/30 font-medium">Colapso</span>`;
+        const success = mVal.success !== undefined ? mVal.success : (tre < 2.0);
+        const statusPill = success
+          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Recuperado</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-medium">Colapso</span>`;
 
         tr.innerHTML = `
-          <td class="py-2 px-3 flex items-center gap-2">
-            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-cyan-400"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-600"></span>'}
-            <span class="${isCurrent ? "font-semibold text-cyan-300" : "text-slate-200"}">${methodLabels[mKey] || mKey}</span>
+          <td class="py-2.5 px-3 flex items-center gap-2">
+            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-blue-600"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+            <span class="${isCurrent ? "font-semibold text-blue-900" : "text-slate-800"}">${methodLabels[mId] || mName}</span>
           </td>
-          <td class="py-2 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-400 font-semibold" : (tre < 3.0 ? "text-amber-400" : "text-red-400")}">${tre.toFixed(2)} mm</td>
-          <td class="py-2 px-3 font-mono text-right text-slate-300">Δθ: ${ang}°</td>
-          <td class="py-2 px-3 font-mono text-right text-slate-400">${cpu}s</td>
-          <td class="py-2 px-3 text-center">${statusPill}</td>
+          <td class="py-2.5 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-700 font-semibold" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-700">Δθ: ${ang}°</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-500">${cpu}s</td>
+          <td class="py-2.5 px-3 text-center">${statusPill}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -456,20 +575,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const tr = document.createElement("tr");
       tr.id = `lm-row-${i}`;
-      tr.className = `border-b border-slate-800 audit-table-row ${cpsRenderer.selectedIndex === i ? "selected" : ""}`;
+      tr.className = `border-b border-slate-200 audit-table-row ${cpsRenderer.selectedIndex === i ? "selected" : ""}`;
       tr.onclick = () => {
         cpsRenderer.selectLandmark(i);
       };
 
-      const treClass = details.isSuccess ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold";
+      const treClass = details.isSuccess ? "text-emerald-700 font-semibold" : "text-red-700 font-semibold";
 
       tr.innerHTML = `
-        <td class="py-1.5 px-3 font-mono text-cyan-400">#${details.index}</td>
-        <td class="py-1.5 px-3 text-slate-300 text-xs">${details.region}</td>
-        <td class="py-1.5 px-3 font-mono text-slate-400 text-xs">(${details.fixedPx[0]}, ${details.fixedPx[1]})</td>
-        <td class="py-1.5 px-3 font-mono text-slate-400 text-xs">(${details.movingPx[0]}, ${details.movingPx[1]})</td>
-        <td class="py-1.5 px-3 font-mono text-slate-300 text-xs">${details.displacementMm[0]} / ${details.displacementMm[1]}</td>
-        <td class="py-1.5 px-3 font-mono text-right ${treClass}">${details.treMm.toFixed(2)} mm</td>
+        <td class="py-2 px-3 font-mono text-blue-700 font-semibold">#${details.index}</td>
+        <td class="py-2 px-3 text-slate-700 text-xs">${details.region}</td>
+        <td class="py-2 px-3 font-mono text-slate-500 text-xs">(${details.fixedPx[0]}, ${details.fixedPx[1]})</td>
+        <td class="py-2 px-3 font-mono text-slate-500 text-xs">(${details.movingPx[0]}, ${details.movingPx[1]})</td>
+        <td class="py-2 px-3 font-mono text-slate-700 text-xs">${details.displacementMm[0]} / ${details.displacementMm[1]}</td>
+        <td class="py-2 px-3 font-mono text-right ${treClass}">${details.treMm.toFixed(2)} mm</td>
       `;
       tbody.appendChild(tr);
     }
@@ -492,25 +611,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     const angleData = dataGrid.by_angle[angleKey];
     if (!angleData || !angleData.methods) return;
 
-    const m = angleData.methods[state.method];
+    const methodKeyMap = {
+      'cps_gradient': 'CPS + Afín Gradient CC',
+      'cps_ants': 'CPS + Afín ANTs CC',
+      'cps_mattes': 'CPS + Afín Mattes MI',
+      'cps_aislado': 'CPS Aislado',
+      'mi_directo': 'MI Directo (Sin CPS)',
+      'sin_registro': 'Sin Registro'
+    };
+    const mName = methodKeyMap[state.method] || state.method;
+    const m = angleData.methods[mName];
     if (!m) return;
 
     ui.gridAnalysisContainer.innerHTML = `
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-2">
-        <div class="glass-card p-4 rounded-xl">
-          <div class="text-xs text-slate-400 uppercase font-semibold tracking-wider">TRE en Calota Ósea</div>
-          <div class="text-2xl font-bold font-mono mt-1 ${m.tre_skull_mm < 2.0 ? "text-emerald-400" : "text-red-400"}">${m.tre_skull_mm.toFixed(3)} mm</div>
+        <div class="bg-white border border-slate-200 p-4 rounded-xl shadow-sm">
+          <div class="text-xs text-slate-500 uppercase font-semibold tracking-wider">TRE en Calota Ósea</div>
+          <div class="text-2xl font-bold font-mono mt-1 ${m.tre_skull_mm < 2.0 ? "text-emerald-700" : "text-red-700"}">${m.tre_skull_mm.toFixed(3)} mm</div>
           <div class="text-xs text-slate-500 mt-1">Error perimetral sobre el anillo cortical óseo.</div>
         </div>
-        <div class="glass-card p-4 rounded-xl">
-          <div class="text-xs text-slate-400 uppercase font-semibold tracking-wider">TRE en Parénquima Cerebral</div>
-          <div class="text-2xl font-bold font-mono mt-1 ${m.tre_brain_mm < 2.0 ? "text-emerald-400" : "text-red-400"}">${m.tre_brain_mm.toFixed(3)} mm</div>
+        <div class="bg-white border border-slate-200 p-4 rounded-xl shadow-sm">
+          <div class="text-xs text-slate-500 uppercase font-semibold tracking-wider">TRE en Parénquima Cerebral</div>
+          <div class="text-2xl font-bold font-mono mt-1 ${m.tre_brain_mm < 2.0 ? "text-emerald-700" : "text-red-700"}">${m.tre_brain_mm.toFixed(3)} mm</div>
           <div class="text-xs text-slate-500 mt-1">Error interno en núcleos profundos y sustancia blanca.</div>
         </div>
-        <div class="glass-card p-4 rounded-xl">
-          <div class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Error Angular Residual (Δθ)</div>
-          <div class="text-2xl font-bold font-mono mt-1 text-cyan-400">${m.error_angular_deg.toFixed(2)}°</div>
-          <div class="text-xs text-slate-500 mt-1">Rotación recuperada vs ángulo analítico (${state.angle}°).</div>
+        <div class="bg-white border border-slate-200 p-4 rounded-xl shadow-sm">
+          <div class="text-xs text-slate-500 uppercase font-semibold tracking-wider">Error Angular Residual (Δθ)</div>
+          <div class="text-2xl font-bold font-mono mt-1 text-blue-700">${m.error_angular_deg.toFixed(2)}°</div>
+          <div class="text-xs text-slate-500 mt-1">Rotación recuperada vs perturbación analítica (${state.angle}°).</div>
         </div>
       </div>
     `;
@@ -523,9 +651,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // 8. Enlace de Eventos de la UI
+  // 8. Enlace de Eventos de la Interfaz
   ui.expSelect.addEventListener("change", (e) => {
     state.experiment = e.target.value;
+    updatePatientDropdown();
     updateActiveView();
   });
 
@@ -534,16 +663,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateActiveView();
   });
 
-  ui.sliceSlider.addEventListener("input", (e) => {
-    state.slice = parseInt(e.target.value, 10);
-    ui.sliceBadge.textContent = `Corte ${state.slice}`;
-    // Si se desea actualización en vivo al arrastrar
-  });
+  if (ui.sliceSlider) {
+    ui.sliceSlider.addEventListener("input", (e) => {
+      state.slice = parseInt(e.target.value, 10);
+      if (ui.sliceBadge) ui.sliceBadge.textContent = `Corte ${state.slice}`;
+    });
 
-  ui.sliceSlider.addEventListener("change", (e) => {
-    state.slice = parseInt(e.target.value, 10);
-    updateActiveView();
-  });
+    ui.sliceSlider.addEventListener("change", (e) => {
+      state.slice = parseInt(e.target.value, 10);
+      updateActiveView();
+    });
+  }
 
   ui.anglePills.forEach((pill) => {
     pill.addEventListener("click", () => {
@@ -564,26 +694,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateActiveView();
   });
 
-  ui.checkerSlider.addEventListener("input", (e) => {
-    state.checkerSize = parseInt(e.target.value, 10);
-    ui.checkerBadge.textContent = `${state.checkerSize}x${state.checkerSize}`;
-    viewer.checkerSize = state.checkerSize;
-    viewer.render();
-  });
+  if (ui.checkerSlider) {
+    ui.checkerSlider.addEventListener("input", (e) => {
+      state.checkerSize = parseInt(e.target.value, 10);
+      if (ui.checkerBadge) ui.checkerBadge.textContent = `${state.checkerSize}x${state.checkerSize}`;
+      viewer.checkerSize = state.checkerSize;
+      viewer.render();
+    });
+  }
 
-  ui.alphaSlider.addEventListener("input", (e) => {
-    state.alphaValue = parseInt(e.target.value, 10) / 100;
-    ui.alphaBadge.textContent = `${e.target.value}%`;
-    viewer.alphaValue = state.alphaValue;
-    viewer.render();
-  });
+  if (ui.alphaSlider) {
+    ui.alphaSlider.addEventListener("input", (e) => {
+      state.alphaValue = parseInt(e.target.value, 10) / 100;
+      if (ui.alphaBadge) ui.alphaBadge.textContent = `${e.target.value}%`;
+      viewer.alphaValue = state.alphaValue;
+      viewer.render();
+    });
+  }
 
-  ui.curtainSlider.addEventListener("input", (e) => {
-    state.splitPos = parseInt(e.target.value, 10) / 100;
-    ui.curtainBadge.textContent = `${e.target.value}%`;
-    viewer.splitPos = state.splitPos;
-    viewer.render();
-  });
+  if (ui.curtainSlider) {
+    ui.curtainSlider.addEventListener("input", (e) => {
+      state.splitPos = parseInt(e.target.value, 10) / 100;
+      if (ui.curtainBadge) ui.curtainBadge.textContent = `${e.target.value}%`;
+      viewer.splitPos = state.splitPos;
+      viewer.render();
+    });
+  }
 
   ui.togglePoints.addEventListener("change", (e) => {
     state.showPoints = e.target.checked;
@@ -605,7 +741,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   ui.auditCardClose.addEventListener("click", () => {
     cpsRenderer.selectedIndex = null;
-    viewer.pointSelectedByCPS = false;
     viewer.render();
     renderAuditCard(null);
     highlightLandmarkRow(null);
@@ -615,27 +750,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   ui.btnZoomIn.addEventListener("click", () => {
     viewer.scale = Math.min(viewer.scale * 1.25, 10.0);
     viewer.render();
-    ui.zoomLevelBadge.textContent = `${Math.round(viewer.scale * 100)}%`;
+    if (ui.zoomLevelBadge) ui.zoomLevelBadge.textContent = `${Math.round(viewer.scale * 100)}%`;
   });
 
   ui.btnZoomOut.addEventListener("click", () => {
     viewer.scale = Math.max(viewer.scale * 0.8, 0.3);
     viewer.render();
-    ui.zoomLevelBadge.textContent = `${Math.round(viewer.scale * 100)}%`;
+    if (ui.zoomLevelBadge) ui.zoomLevelBadge.textContent = `${Math.round(viewer.scale * 100)}%`;
   });
 
   ui.btnResetView.addEventListener("click", () => {
     viewer.resetView();
-    ui.zoomLevelBadge.textContent = `${Math.round(viewer.scale * 100)}%`;
+    if (ui.zoomLevelBadge) ui.zoomLevelBadge.textContent = `${Math.round(viewer.scale * 100)}%`;
   });
 
-  // Tabs de análisis inferior
+  // Pestañas de análisis inferior en Tema Claro
   ui.tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
-      ui.tabs.forEach(t => t.classList.remove("active", "border-cyan-500", "text-cyan-400"));
+      ui.tabs.forEach(t => t.classList.remove("active", "border-blue-600", "text-blue-700", "font-semibold"));
       ui.tabContents.forEach(c => c.classList.add("hidden"));
 
-      tab.classList.add("active", "border-cyan-500", "text-cyan-400");
+      tab.classList.add("active", "border-blue-600", "text-blue-700", "font-semibold");
       const targetId = tab.dataset.target;
       const targetPane = document.getElementById(targetId);
       if (targetPane) targetPane.classList.remove("hidden");
@@ -659,6 +794,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // 9. Cargar vista inicial
+  // 9. Inicialización inicial del dropdown y vista
+  updatePatientDropdown();
   await updateActiveView();
 });
