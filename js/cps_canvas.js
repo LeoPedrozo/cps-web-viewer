@@ -44,6 +44,11 @@ class CPSCanvasRenderer {
 
   setData(patientData, methodId, isSynthetic = false, gridData = null) {
     this.isSyntheticGrid = isSynthetic;
+    this.structure = patientData ? (patientData.structure || "calota") : "calota";
+    this.fixedSkull = null;
+    this.movingSkull = null;
+    this.fixedVentricles = null;
+    this.movingVentricles = null;
 
     if (isSynthetic && gridData) {
       this.gridBase = gridData.base_grid;
@@ -59,15 +64,21 @@ class CPSCanvasRenderer {
     } else if (patientData) {
       this.spacing = patientData.spacing_mm || [0.6536, 0.6536];
       this.fixedPoints = patientData.fixed_points || [];
+      this.fixedSkull = patientData.fixed_skull || null;
+      this.fixedVentricles = patientData.fixed_ventricles || null;
 
       const mData = patientData.methods ? patientData.methods[methodId] : null;
       if (mData) {
         this.movingPoints = mData.moving_points || [];
+        this.movingSkull = mData.moving_skull || null;
+        this.movingVentricles = mData.moving_ventricles || null;
         this.treLandmarks = mData.tre_landmarks || [];
         this.dxLandmarks = mData.dx_landmarks || [];
         this.dyLandmarks = mData.dy_landmarks || [];
       } else {
         this.movingPoints = this.fixedPoints;
+        this.movingSkull = this.fixedSkull;
+        this.movingVentricles = this.fixedVentricles;
         this.treLandmarks = new Array(this.fixedPoints.length).fill(0);
         this.dxLandmarks = new Array(this.fixedPoints.length).fill(0);
         this.dyLandmarks = new Array(this.fixedPoints.length).fill(0);
@@ -177,9 +188,13 @@ class CPSCanvasRenderer {
     const dx_mm = this.dxLandmarks[i] !== undefined ? this.dxLandmarks[i] : (mp[0] - fp[0]) * sx;
     const dy_mm = this.dyLandmarks[i] !== undefined ? this.dyLandmarks[i] : (mp[1] - fp[1]) * sy;
 
-    let region = "Calota";
+    let region = "Calota Ósea";
     if (this.isSyntheticGrid && this.gridBase) {
       region = this.gridBase.skull_indices.includes(i) ? "Calota Ósea" : "Parénquima";
+    } else if (this.structure === "ventriculos_directo") {
+      region = "Ventrículo Lateral (Registro Directo en Cavidades / Sin Calota)";
+    } else if (this.structure === "ventriculos_synthseg") {
+      region = "Ventrículo Lateral (SynthSeg)";
     }
 
     return {
@@ -233,6 +248,92 @@ class CPSCanvasRenderer {
   }
 
   drawContourMasks(ctx, scale) {
+    // Si estamos en Registro Directo sobre Ventrículos (Experimento 4: CPS en Cavidades / Sin Calota)
+    if (this.structure === "ventriculos_directo") {
+      const N = this.fixedPoints.length;
+      if (N < 3) return;
+
+      // 1. Contorno de VENTRÍCULOS CEREBRALES (Estructura diana del registro directo CPS)
+      // Fijo: Verde Esmeralda (#10b981)
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.95)";
+      ctx.lineWidth = 2.4 / scale;
+      ctx.beginPath();
+      ctx.moveTo(this.fixedPoints[0][0], this.fixedPoints[0][1]);
+      for (let i = 1; i < N; i++) {
+        ctx.lineTo(this.fixedPoints[i][0], this.fixedPoints[i][1]);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Móvil Ventrículos: Ámbar (#f59e0b)
+      if (this.movingPoints && this.movingPoints.length === N) {
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.95)";
+        ctx.lineWidth = 2.4 / scale;
+        ctx.beginPath();
+        ctx.moveTo(this.movingPoints[0][0], this.movingPoints[0][1]);
+        for (let i = 1; i < N; i++) {
+          ctx.lineTo(this.movingPoints[i][0], this.movingPoints[i][1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      return;
+    }
+
+    // Si tenemos simultáneamente Calota y Ventrículos (Estrategia 1: Validación Anatómica Desacoplada)
+    if (this.fixedSkull && this.fixedSkull.length > 2 && this.fixedVentricles && this.fixedVentricles.length > 2) {
+      // 1. Contorno de CALOTA ÓSEA (Fase 1 Global CPS: Donde se calculó el registro)
+      // Fijo: Cyan
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.85)";
+      ctx.lineWidth = 1.6 / scale;
+      ctx.beginPath();
+      ctx.moveTo(this.fixedSkull[0][0], this.fixedSkull[0][1]);
+      for (let i = 1; i < this.fixedSkull.length; i++) {
+        ctx.lineTo(this.fixedSkull[i][0], this.fixedSkull[i][1]);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Móvil Calota: Magenta
+      if (this.movingSkull && this.movingSkull.length === this.fixedSkull.length) {
+        ctx.strokeStyle = "rgba(236, 72, 153, 0.85)";
+        ctx.lineWidth = 1.6 / scale;
+        ctx.beginPath();
+        ctx.moveTo(this.movingSkull[0][0], this.movingSkull[0][1]);
+        for (let i = 1; i < this.movingSkull.length; i++) {
+          ctx.lineTo(this.movingSkull[i][0], this.movingSkull[i][1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // 2. Contorno de VENTRÍCULOS CEREBRALES (Fase de Validación Anatómica de TRE)
+      // Fijo: Verde Esmeralda (#10b981)
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.95)";
+      ctx.lineWidth = 2.4 / scale;
+      ctx.beginPath();
+      ctx.moveTo(this.fixedVentricles[0][0], this.fixedVentricles[0][1]);
+      for (let i = 1; i < this.fixedVentricles.length; i++) {
+        ctx.lineTo(this.fixedVentricles[i][0], this.fixedVentricles[i][1]);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Móvil Ventrículos: Ámbar (#f59e0b)
+      if (this.movingVentricles && this.movingVentricles.length === this.fixedVentricles.length) {
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.95)";
+        ctx.lineWidth = 2.4 / scale;
+        ctx.beginPath();
+        ctx.moveTo(this.movingVentricles[0][0], this.movingVentricles[0][1]);
+        for (let i = 1; i < this.movingVentricles.length; i++) {
+          ctx.lineTo(this.movingVentricles[i][0], this.movingVentricles[i][1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      return;
+    }
+
     const N = this.fixedPoints.length;
     if (N < 3) return;
 
@@ -345,16 +446,20 @@ class CPSCanvasRenderer {
     const rFixed = 3.2 / scale;
     const rMoving = 2.6 / scale;
     const isGrid = this.isSyntheticGrid && this.gridBase;
+    const isVent = this.structure === "ventriculos_synthseg";
 
-    // 1. Puntos Fijos (Cyan #06b6d4 / Verde Parénquima en Grid)
+    // 1. Puntos Fijos (Cyan #06b6d4 / Verde Parénquima en Grid o Ventrículos)
     for (let i = 0; i < N; i++) {
       const p = this.fixedPoints[i];
       if (isGrid) {
         const isSkull = this.gridBase.skull_indices.includes(i);
         ctx.fillStyle = isSkull ? "#06b6d4" : "#10b981";
         ctx.strokeStyle = isSkull ? "#083344" : "#064e3b";
+      } else if (isVent) {
+        ctx.fillStyle = "#10b981"; // Verde esmeralda para ventrículos CT
+        ctx.strokeStyle = "#064e3b";
       } else {
-        ctx.fillStyle = "#06b6d4";
+        ctx.fillStyle = "#06b6d4"; // Cyan para calota CT
         ctx.strokeStyle = "#083344";
       }
       ctx.lineWidth = 1 / scale;
@@ -364,12 +469,21 @@ class CPSCanvasRenderer {
       ctx.stroke();
     }
 
-    // 2. Puntos Móviles (Magenta #ec4899 / Ámbar #fbbf24 en Grid)
+    // 2. Puntos Móviles (Magenta #ec4899 / Ámbar #fbbf24 en Grid o Ventrículos)
     if (this.movingPoints && this.movingPoints.length === N) {
       for (let i = 0; i < N; i++) {
         const p = this.movingPoints[i];
-        ctx.fillStyle = isGrid ? "#fbbf24" : "#ec4899";
-        ctx.strokeStyle = isGrid ? "#78350f" : "#500724";
+        if (isGrid) {
+          const isSkull = this.gridBase.skull_indices.includes(i);
+          ctx.fillStyle = isSkull ? "#ec4899" : "#fbbf24";
+          ctx.strokeStyle = isSkull ? "#500724" : "#78350f";
+        } else if (isVent) {
+          ctx.fillStyle = "#f59e0b"; // Ámbar/naranja para ventrículos RM registrados
+          ctx.strokeStyle = "#78350f";
+        } else {
+          ctx.fillStyle = "#ec4899"; // Magenta para calota RM
+          ctx.strokeStyle = "#500724";
+        }
         ctx.lineWidth = 1 / scale;
         ctx.beginPath();
         ctx.arc(p[0], p[1], rMoving, 0, Math.PI * 2);

@@ -24,7 +24,7 @@
       "method_label": "MI Directo (Colapso sin CPS)",
       "tre_mm": 47.048,
       "dsc": 0.899,
-      "cpu_time_s": 0.399,
+      "cpu_time_s": 0.414,
       "success": false
     },
     {
@@ -34,7 +34,7 @@
       "method_label": "CPS Aislado (Fase 1 pura)",
       "tre_mm": 0.803,
       "dsc": 0.992,
-      "cpu_time_s": 0.064,
+      "cpu_time_s": 0.058,
       "success": true
     },
     {
@@ -44,7 +44,7 @@
       "method_label": "CPS + Af\u00edn Mattes MI",
       "tre_mm": 1.547,
       "dsc": 0.987,
-      "cpu_time_s": 0.117,
+      "cpu_time_s": 0.109,
       "success": true
     },
     {
@@ -54,7 +54,7 @@
       "method_label": "CPS + Af\u00edn ANTs CC",
       "tre_mm": 5.277,
       "dsc": 0.95,
-      "cpu_time_s": 0.26,
+      "cpu_time_s": 0.232,
       "success": false
     },
     {
@@ -64,7 +64,7 @@
       "method_label": "CPS + Af\u00edn Gradiente CC",
       "tre_mm": 0.914,
       "dsc": 0.992,
-      "cpu_time_s": 0.498,
+      "cpu_time_s": 0.467,
       "success": true
     },
     {
@@ -84,7 +84,7 @@
       "method_label": "MI Directo (Colapso sin CPS)",
       "tre_mm": 45.682,
       "dsc": 0.9,
-      "cpu_time_s": 0.383,
+      "cpu_time_s": 0.404,
       "success": false
     },
     {
@@ -94,7 +94,7 @@
       "method_label": "CPS Aislado (Fase 1 pura)",
       "tre_mm": 2.261,
       "dsc": 0.979,
-      "cpu_time_s": 0.06,
+      "cpu_time_s": 0.058,
       "success": false
     },
     {
@@ -114,7 +114,7 @@
       "method_label": "CPS + Af\u00edn ANTs CC",
       "tre_mm": 2.387,
       "dsc": 0.978,
-      "cpu_time_s": 0.307,
+      "cpu_time_s": 0.297,
       "success": false
     },
     {
@@ -124,7 +124,7 @@
       "method_label": "CPS + Af\u00edn Gradiente CC",
       "tre_mm": 3.193,
       "dsc": 0.98,
-      "cpu_time_s": 0.489,
+      "cpu_time_s": 0.494,
       "success": false
     },
     {
@@ -144,7 +144,7 @@
       "method_label": "MI Directo (Colapso sin CPS)",
       "tre_mm": 36.623,
       "dsc": 0.847,
-      "cpu_time_s": 0.41,
+      "cpu_time_s": 0.387,
       "success": false
     },
     {
@@ -154,7 +154,7 @@
       "method_label": "CPS Aislado (Fase 1 pura)",
       "tre_mm": 15.841,
       "dsc": 0.83,
-      "cpu_time_s": 0.061,
+      "cpu_time_s": 0.057,
       "success": false
     },
     {
@@ -164,7 +164,7 @@
       "method_label": "CPS + Af\u00edn Mattes MI",
       "tre_mm": 15.732,
       "dsc": 0.827,
-      "cpu_time_s": 0.275,
+      "cpu_time_s": 0.271,
       "success": false
     },
     {
@@ -174,7 +174,7 @@
       "method_label": "CPS + Af\u00edn ANTs CC",
       "tre_mm": 15.762,
       "dsc": 0.831,
-      "cpu_time_s": 1.328,
+      "cpu_time_s": 1.298,
       "success": false
     },
     {
@@ -184,7 +184,7 @@
       "method_label": "CPS + Af\u00edn Gradiente CC",
       "tre_mm": 16.938,
       "dsc": 0.863,
-      "cpu_time_s": 0.363,
+      "cpu_time_s": 0.364,
       "success": false
     }
   ]

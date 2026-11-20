@@ -3008,7 +3008,7 @@
       "median_tre_mm": 48.769,
       "max_tre_mm": 58.941,
       "dsc": 0.899,
-      "tiempo_s": 0.399,
+      "tiempo_s": 0.414,
       "exito": false,
       "moving_points_mm": [
         [
@@ -4437,7 +4437,7 @@
       "median_tre_mm": 0.771,
       "max_tre_mm": 2.385,
       "dsc": 0.992,
-      "tiempo_s": 0.064,
+      "tiempo_s": 0.058,
       "exito": true,
       "moving_points_mm": [
         [
@@ -5866,7 +5866,7 @@
       "median_tre_mm": 1.562,
       "max_tre_mm": 3.64,
       "dsc": 0.987,
-      "tiempo_s": 0.117,
+      "tiempo_s": 0.109,
       "exito": true,
       "moving_points_mm": [
         [
@@ -7295,7 +7295,7 @@
       "median_tre_mm": 5.223,
       "max_tre_mm": 6.877,
       "dsc": 0.95,
-      "tiempo_s": 0.26,
+      "tiempo_s": 0.232,
       "exito": false,
       "moving_points_mm": [
         [
@@ -8724,7 +8724,7 @@
       "median_tre_mm": 0.881,
       "max_tre_mm": 2.865,
       "dsc": 0.992,
-      "tiempo_s": 0.498,
+      "tiempo_s": 0.467,
       "exito": true,
       "moving_points_mm": [
         [

@@ -210,6 +210,55 @@ const DataService = (() => {
         },
         by_angle: {}
       };
+    },
+
+    async getVentriculosDirectoSummary() {
+      const data = await fetchJSON("data/ventriculos_directo/ventriculos_directo_summary.json");
+      if (data) return data;
+      const dataCohort = await fetchJSON("data/ventriculos_directo/cohort_summary.json");
+      if (dataCohort) return dataCohort;
+      return {
+        name: "Experimento 4: Registro Directo sobre Ventrículos Cerebrales (CPS en Cavidades / Sin Calota)",
+        description: "Evaluación morfométrica bimodal (CT/MR-PD) aplicando CPS directamente sobre ventrículos cerebrales (SynthSeg, N=64) ante perturbación angular de 30°, simulando ausencia de calota ósea (craniectomía / Cropped FOV).",
+        patients: [1, 2, 5, 6, 7, 101, 102, 103, 104],
+        cohort_metrics: [
+          { patient: 1, slice: 10, method: "sin_registro", method_label: "Línea Base (Sin Registro)", tre_vent_mm: 38.309, dsc_vent: 0.0, hd95_vent_mm: 39.857, tiempo_s: 0.0, exito_vent: false },
+          { patient: 1, slice: 10, method: "mi_directo", method_label: "MI Directo (sin CPS)", tre_vent_mm: 23.138, dsc_vent: 0.0, hd95_vent_mm: 24.564, tiempo_s: 0.446, exito_vent: false },
+          { patient: 1, slice: 10, method: "cps_aislado", method_label: "CPS Ventricular Aislado", tre_vent_mm: 0.632, dsc_vent: 0.930, hd95_vent_mm: 1.214, tiempo_s: 0.014, exito_vent: true },
+          { patient: 1, slice: 10, method: "cps_mattes", method_label: "CPS Vent + Afín Mattes MI", tre_vent_mm: 2.928, dsc_vent: 0.746, hd95_vent_mm: 3.171, tiempo_s: 0.351, exito_vent: false },
+          { patient: 1, slice: 10, method: "cps_ants", method_label: "CPS Vent + Afín ANTs CC", tre_vent_mm: 2.273, dsc_vent: 0.774, hd95_vent_mm: 2.827, tiempo_s: 0.360, exito_vent: false },
+          { patient: 1, slice: 10, method: "cps_gradient", method_label: "CPS Vent + Afín Gradiente CC", tre_vent_mm: 4.917, dsc_vent: 0.585, hd95_vent_mm: 5.240, tiempo_s: 0.180, exito_vent: false }
+        ]
+      };
+    },
+
+    async getVentriculosDirectoPatients() {
+      const data = await fetchJSON("data/ventriculos_directo/patients_data.json");
+      if (data) return data;
+      // Fallback usando procedurally generated ventricles
+      const fallback = {};
+      const repSlices = { 1: 10, 2: 10, 5: 14, 6: 14, 7: 12, 101: 22, 102: 24, 103: 28, 104: 23 };
+      [1, 2, 5, 6, 7, 101, 102, 103, 104].forEach(pid => {
+        const s = repSlices[pid] || 10;
+        const pCalota = generateFallbackPatientCalota(pid);
+        const ventPts = [];
+        for (let i = 0; i < 64; i++) {
+          const t = (i / 64) * Math.PI * 2;
+          ventPts.push([
+            Math.round((256 + 28 * Math.sin(t) * Math.cos(t) + (i % 2 === 0 ? -12 : 12)) * 10) / 10,
+            Math.round((250 + 40 * Math.cos(t)) * 10) / 10
+          ]);
+        }
+        pCalota.structure = "ventriculos_directo";
+        pCalota.slice = s;
+        pCalota.fixed_points = ventPts;
+        pCalota.fixed_ventricles = ventPts;
+        pCalota.fixed_skull = null;
+        pCalota.fixed_image = `images/ventriculos_directo/p${String(pid).padStart(3, '0')}_s${s}_fixed_ct.png`;
+        pCalota.moving_image = `images/ventriculos_directo/p${String(pid).padStart(3, '0')}_s${s}_sin_registro_mr.png`;
+        fallback[String(pid)] = pCalota;
+      });
+      return fallback;
     }
   };
 })();

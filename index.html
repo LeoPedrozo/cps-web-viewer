@@ -69,6 +69,7 @@
           <option value="calota">🧠 Experimento 1: Calota Craneal (RIRE - Exp 09, 10, 11)</option>
           <option value="ventriculos">🔬 Experimento 2: Estrategia 1 - Ventrículos (SynthSeg)</option>
           <option value="grid_sintetico">📐 Experimento 3: Estrategia 2 - Rejilla Sintética (GT)</option>
+          <option value="ventriculos_directo">🔬 Experimento 4: Registro Directo Ventricular (CPS en Cavidades)</option>
         </select>
       </div>
 
@@ -169,16 +170,16 @@
         <input type="range" id="curtain-slider" min="1" max="99" value="50" class="w-full">
       </div>
 
-      <!-- Toggles de Capas Vectoriales CPS -->
+      <!-- Toggles de Capas de Auditoría y Validación -->
       <div class="space-y-2 pt-2 border-t border-slate-200">
         <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-          <i data-lucide="layers-3" class="w-3.5 h-3.5 text-blue-600"></i> Capas Vectoriales CPS
+          <i data-lucide="layers-3" class="w-3.5 h-3.5 text-blue-600"></i> Capas de Auditoría y Validación
         </label>
         
         <div class="space-y-2 text-xs text-slate-700">
           <label class="flex items-center justify-between cursor-pointer">
             <span class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-cyan-600"></span> Mostrar Puntos CPS (N=128)
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-600"></span> <span id="toggle-points-label">Mostrar Landmarks de Validación (TRE)</span>
             </span>
             <span class="toggle-switch">
               <input type="checkbox" id="toggle-points" checked>
@@ -188,7 +189,7 @@
 
           <label class="flex items-center justify-between cursor-pointer">
             <span class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Mostrar Líneas de Matching (TRE)
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Mostrar Vectores de Desplazamiento (TRE)
             </span>
             <span class="toggle-switch">
               <input type="checkbox" id="toggle-vectors" checked>
@@ -198,7 +199,7 @@
 
           <label class="flex items-center justify-between cursor-pointer">
             <span class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Mostrar Contornos / Malla
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Mostrar Contornos Anatómicos / Malla
             </span>
             <span class="toggle-switch">
               <input type="checkbox" id="toggle-masks" checked>
@@ -283,7 +284,7 @@
       
       <canvas id="main-canvas" class="w-full h-full block"></canvas>
 
-      <!-- Tarjeta Flotante de Auditoría CPS (Popup al hacer clic sobre cualquier punto) -->
+      <!-- Tarjeta Flotante de Auditoría Biomédica (TRE) (Popup al hacer clic sobre cualquier landmark) -->
       <div id="audit-card" class="audit-card p-4 hidden top-6 right-6">
         <div class="flex items-center justify-between pb-2 border-b border-slate-200 mb-3">
           <div class="flex items-center gap-2">
@@ -296,6 +297,10 @@
         </div>
 
         <div class="space-y-2 text-xs">
+          <div id="audit-scenario-container" class="py-1 border-b border-slate-100 hidden">
+            <span class="text-[10px] text-slate-500 font-medium block">Escenario Clínico:</span>
+            <span id="audit-scenario-desc" class="text-[11px] text-blue-900 font-medium leading-tight block"></span>
+          </div>
           <div class="flex justify-between py-1 border-b border-slate-100">
             <span class="text-slate-500">Región Anatómica:</span>
             <span id="audit-region-badge" class="font-semibold text-slate-800">Calota Ósea</span>
@@ -325,10 +330,10 @@
       </div>
 
       <!-- Leyenda Rápida Flotante -->
-      <div class="absolute bottom-4 left-4 bg-white/90 backdrop-blur border border-slate-200 shadow-sm px-3 py-1.5 rounded-md flex items-center gap-3 text-xs text-slate-700 pointer-events-none">
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Modalidad Fija (CT)</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Modalidad Móvil (RM-PD)</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-600 inline-block"></span> Landmarks CPS (N=128)</span>
+      <div id="canvas-floating-legend" class="absolute bottom-4 left-4 bg-white/95 backdrop-blur border border-slate-200 shadow-sm px-3 py-1.5 rounded-md flex flex-wrap items-center gap-3 text-xs text-slate-700 pointer-events-none">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-600 inline-block"></span> Calota Fija (CT)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> Calota Móvil (RM-PD)</span>
+        <span id="badge-landmarks-legend" class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Landmarks de Validación (TRE)</span>
       </div>
 
     </div>
@@ -344,7 +349,7 @@
           <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Tabla Comparativa de Métodos
         </button>
         <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors" data-target="tab-landmarks">
-          <i data-lucide="target" class="w-3.5 h-3.5"></i> Auditoría de Landmarks CPS (N=128)
+          <i data-lucide="target" class="w-3.5 h-3.5"></i> <span id="tab-landmarks-header">Auditoría de Landmarks CPS (N=128)</span>
         </button>
         <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors" data-target="tab-grid-analysis">
           <i data-lucide="grid" class="w-3.5 h-3.5"></i> Descomposición Calota vs Parénquima
@@ -379,7 +384,7 @@
         <div id="tab-landmarks" class="tab-pane hidden">
           <div class="mb-2 text-xs text-slate-500 flex items-center justify-between">
             <span>Haz clic en cualquier fila para enfocar el par homólogo en la tomografía:</span>
-            <span class="text-blue-700 font-mono font-medium">128 pares de landmarks</span>
+            <span id="tab-landmarks-count" class="text-blue-700 font-mono font-medium">128 pares de landmarks</span>
           </div>
           <table class="w-full text-left text-xs border-collapse">
             <thead>

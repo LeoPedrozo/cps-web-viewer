@@ -1,0 +1,168 @@
+{
+  "experiment": "ventriculos_directo",
+  "title": "Experimento 4: Registro Directo sobre Ventr\u00edculos Cerebrales (CPS en Cavidades)",
+  "description": "Evaluaci\u00f3n morfom\u00e9trica bimodal (CT / RM-PD) calculando la firma CPS directamente sobre los contornos de ventr\u00edculos cerebrales (SynthSeg, N=64) ante perturbaci\u00f3n angular severa (30\u00b0). Simula el escenario cl\u00ednico de craniectom\u00eda o campo de visi\u00f3n recortado (Cropped FOV) donde la calota no est\u00e1 disponible, demostrando la invarianza del descriptor CPS en cavidades internas c\u00f3ncavas.",
+  "rotation_deg": 30.0,
+  "cohort_patients": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    101,
+    102,
+    103,
+    104
+  ],
+  "summary_metrics": {
+    "sin_registro": {
+      "mean_tre_mm": 41.295,
+      "median_tre_mm": 33.523,
+      "mean_dsc": 0.08,
+      "mean_hd95_mm": 44.015,
+      "mean_time_s": 0.0,
+      "success_rate_pct": 0.0
+    },
+    "mi_directo": {
+      "mean_tre_mm": 32.569,
+      "median_tre_mm": 28.854,
+      "mean_dsc": 0.091,
+      "mean_hd95_mm": 34.846,
+      "mean_time_s": 0.426,
+      "success_rate_pct": 0.0
+    },
+    "cps_aislado": {
+      "mean_tre_mm": 2.507,
+      "median_tre_mm": 1.803,
+      "mean_dsc": 0.834,
+      "mean_hd95_mm": 3.391,
+      "mean_time_s": 0.017,
+      "success_rate_pct": 55.6
+    },
+    "cps_mattes": {
+      "mean_tre_mm": 4.331,
+      "median_tre_mm": 3.519,
+      "mean_dsc": 0.717,
+      "mean_hd95_mm": 5.12,
+      "mean_time_s": 0.188,
+      "success_rate_pct": 22.2
+    },
+    "cps_ants": {
+      "mean_tre_mm": 5.034,
+      "median_tre_mm": 2.273,
+      "mean_dsc": 0.716,
+      "mean_hd95_mm": 5.956,
+      "mean_time_s": 0.443,
+      "success_rate_pct": 33.3
+    },
+    "cps_gradient": {
+      "mean_tre_mm": 11.242,
+      "median_tre_mm": 4.917,
+      "mean_dsc": 0.565,
+      "mean_hd95_mm": 11.442,
+      "mean_time_s": 0.497,
+      "success_rate_pct": 0.0
+    }
+  },
+  "cases": [
+    {
+      "patient_id": "001",
+      "patient_num": 1,
+      "slice": 10,
+      "json_file": "p001_s10_ventriculos_directo.json",
+      "fixed_image": "p001_s10_fixed_ct.png",
+      "moving_image": "p001_s10_sin_registro_mr.png",
+      "tre_vent_cps": 0.632,
+      "tre_vent_mattes": 2.928,
+      "tre_vent_grad": 4.917
+    },
+    {
+      "patient_id": "002",
+      "patient_num": 2,
+      "slice": 10,
+      "json_file": "p002_s10_ventriculos_directo.json",
+      "fixed_image": "p002_s10_fixed_ct.png",
+      "moving_image": "p002_s10_sin_registro_mr.png",
+      "tre_vent_cps": 2.409,
+      "tre_vent_mattes": 2.401,
+      "tre_vent_grad": 2.811
+    },
+    {
+      "patient_id": "005",
+      "patient_num": 5,
+      "slice": 14,
+      "json_file": "p005_s14_ventriculos_directo.json",
+      "fixed_image": "p005_s14_fixed_ct.png",
+      "moving_image": "p005_s14_sin_registro_mr.png",
+      "tre_vent_cps": 1.53,
+      "tre_vent_mattes": 5.78,
+      "tre_vent_grad": 2.382
+    },
+    {
+      "patient_id": "006",
+      "patient_num": 6,
+      "slice": 14,
+      "json_file": "p006_s14_ventriculos_directo.json",
+      "fixed_image": "p006_s14_fixed_ct.png",
+      "moving_image": "p006_s14_sin_registro_mr.png",
+      "tre_vent_cps": 5.0,
+      "tre_vent_mattes": 7.231,
+      "tre_vent_grad": 59.282
+    },
+    {
+      "patient_id": "007",
+      "patient_num": 7,
+      "slice": 12,
+      "json_file": "p007_s12_ventriculos_directo.json",
+      "fixed_image": "p007_s12_fixed_ct.png",
+      "moving_image": "p007_s12_sin_registro_mr.png",
+      "tre_vent_cps": 1.803,
+      "tre_vent_mattes": 7.535,
+      "tre_vent_grad": 4.566
+    },
+    {
+      "patient_id": "101",
+      "patient_num": 101,
+      "slice": 22,
+      "json_file": "p101_s22_ventriculos_directo.json",
+      "fixed_image": "p101_s22_fixed_ct.png",
+      "moving_image": "p101_s22_sin_registro_mr.png",
+      "tre_vent_cps": 0.688,
+      "tre_vent_mattes": 1.047,
+      "tre_vent_grad": 3.173
+    },
+    {
+      "patient_id": "102",
+      "patient_num": 102,
+      "slice": 24,
+      "json_file": "p102_s24_ventriculos_directo.json",
+      "fixed_image": "p102_s24_fixed_ct.png",
+      "moving_image": "p102_s24_sin_registro_mr.png",
+      "tre_vent_cps": 2.159,
+      "tre_vent_mattes": 3.519,
+      "tre_vent_grad": 6.712
+    },
+    {
+      "patient_id": "103",
+      "patient_num": 103,
+      "slice": 28,
+      "json_file": "p103_s28_ventriculos_directo.json",
+      "fixed_image": "p103_s28_fixed_ct.png",
+      "moving_image": "p103_s28_sin_registro_mr.png",
+      "tre_vent_cps": 6.643,
+      "tre_vent_mattes": 6.681,
+      "tre_vent_grad": 8.603
+    },
+    {
+      "patient_id": "104",
+      "patient_num": 104,
+      "slice": 23,
+      "json_file": "p104_s23_ventriculos_directo.json",
+      "fixed_image": "p104_s23_fixed_ct.png",
+      "moving_image": "p104_s23_sin_registro_mr.png",
+      "tre_vent_cps": 1.701,
+      "tre_vent_mattes": 1.855,
+      "tre_vent_grad": 8.734
+    }
+  ]
+}

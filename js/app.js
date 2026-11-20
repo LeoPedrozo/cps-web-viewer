@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 2. Estado Global de la Aplicación
   const state = {
-    experiment: "calota",        // 'calota' | 'ventriculos' | 'grid_sintetico'
+    experiment: "calota",        // 'calota' | 'ventriculos' | 'grid_sintetico' | 'ventriculos_directo'
     patientId: 1,
     slice: 12,
     method: "cps_gradient",      // 'sin_registro' | 'mi_directo' | 'cps_aislado' | 'cps_mattes' | 'cps_ants' | 'cps_gradient'
@@ -39,6 +39,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   let dataVentSummary = null;
   let dataVentPatients = null;
   let dataGrid = null;
+  let dataVentDirSummary = null;
+  let dataVentDirPatients = null;
 
   // 4. Elementos de la UI
   const ui = {
@@ -66,6 +68,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Toggles de capa
     togglePoints: document.getElementById("toggle-points"),
+    togglePointsLabel: document.getElementById("toggle-points-label"),
     toggleVectors: document.getElementById("toggle-vectors"),
     toggleMasks: document.getElementById("toggle-masks"),
 
@@ -88,6 +91,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     auditTreValue: document.getElementById("audit-tre-value"),
     auditTrePill: document.getElementById("audit-tre-pill"),
 
+    // Leyendas y Headers Dinámicos
+    floatingLegend: document.getElementById("canvas-floating-legend"),
+    tabLandmarksHeader: document.getElementById("tab-landmarks-header"),
+    tabLandmarksCount: document.getElementById("tab-landmarks-count"),
+
     // Paneles inferiores
     tabs: document.querySelectorAll(".tab-btn"),
     tabContents: document.querySelectorAll(".tab-pane"),
@@ -105,12 +113,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 5. Carga Inicial de Datasets Científicos
   showAppLoading(true);
   try {
-    const [cSummary, cPatients, vSummary, vPatients, gExp] = await Promise.all([
+    const [cSummary, cPatients, vSummary, vPatients, gExp, vdSummary, vdPatients] = await Promise.all([
       DataService.getCalotaSummary(),
       DataService.getCalotaPatients(),
       DataService.getVentriculosSummary(),
       DataService.getVentriculosPatients(),
-      DataService.getGridExperiments()
+      DataService.getGridExperiments(),
+      DataService.getVentriculosDirectoSummary(),
+      DataService.getVentriculosDirectoPatients()
     ]);
 
     dataCalotaSummary = cSummary;
@@ -118,6 +128,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     dataVentSummary = vSummary;
     dataVentPatients = vPatients;
     dataGrid = gExp;
+    dataVentDirSummary = vdSummary;
+    dataVentDirPatients = vdPatients;
   } catch (err) {
     console.error("Error cargando datasets:", err);
   } finally {
@@ -199,6 +211,30 @@ document.addEventListener("DOMContentLoaded", async () => {
         state.patientId = 1;
         ui.patientSelect.value = "1";
       }
+    } else if (state.experiment === "ventriculos_directo") {
+      const ventDirOptions = [
+        { id: 1, label: "Paciente 001 (Slice 10 - CPS Directo Cavidades)" },
+        { id: 2, label: "Paciente 002 (Slice 10 - CPS Directo Cavidades)" },
+        { id: 5, label: "Paciente 005 (Slice 14 - CPS Directo Cavidades)" },
+        { id: 6, label: "Paciente 006 (Slice 14 - CPS Directo Cavidades)" },
+        { id: 7, label: "Paciente 007 (Slice 12 - CPS Directo Cavidades)" },
+        { id: 101, label: "Paciente 101 (Slice 22 - CPS Directo Cavidades)" },
+        { id: 102, label: "Paciente 102 (Slice 24 - CPS Directo Cavidades)" },
+        { id: 103, label: "Paciente 103 (Slice 28 - CPS Directo Cavidades)" },
+        { id: 104, label: "Paciente 104 (Slice 23 - CPS Directo Cavidades)" }
+      ];
+      ventDirOptions.forEach(opt => {
+        const el = document.createElement("option");
+        el.value = opt.id;
+        el.textContent = opt.label;
+        if (opt.id === state.patientId) el.selected = true;
+        ui.patientSelect.appendChild(el);
+      });
+      const validVentIds = [1, 2, 5, 6, 7, 101, 102, 103, 104];
+      if (!validVentIds.includes(state.patientId)) {
+        state.patientId = 1;
+        ui.patientSelect.value = "1";
+      }
     }
   }
 
@@ -219,6 +255,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       ui.patientContainer.classList.remove("hidden");
       ui.sliceContainer.classList.remove("hidden");
       ui.angleContainer.classList.add("hidden");
+
+      if (ui.togglePointsLabel) ui.togglePointsLabel.textContent = "Mostrar Puntos Fiduciarios Calota (N=128)";
+      if (ui.tabLandmarksHeader) ui.tabLandmarksHeader.textContent = "Auditoría de Puntos Fiduciarios (N=128)";
+      if (ui.tabLandmarksCount) ui.tabLandmarksCount.textContent = "128 puntos fiduciarios de referencia ósea";
+      if (ui.auditRegionBadge) ui.auditRegionBadge.textContent = "Calota Ósea";
+      if (ui.floatingLegend) {
+        ui.floatingLegend.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500 inline-block"></span> Calota Fija (CT)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> Calota Registrada (RM)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-600 inline-block"></span> Puntos de Referencia (N=128)</span>
+        `;
+      }
 
       const pData = dataCalotaPatients ? dataCalotaPatients[String(state.patientId)] : null;
       if (pData) {
@@ -244,6 +292,19 @@ document.addEventListener("DOMContentLoaded", async () => {
       ui.sliceContainer.classList.remove("hidden");
       ui.angleContainer.classList.add("hidden");
 
+      if (ui.togglePointsLabel) ui.togglePointsLabel.textContent = "Mostrar Landmarks Ventriculares (SynthSeg, N=64)";
+      if (ui.tabLandmarksHeader) ui.tabLandmarksHeader.textContent = "Validación Anatómica en Ventrículos (N=64)";
+      if (ui.tabLandmarksCount) ui.tabLandmarksCount.textContent = "64 pares ventriculares independientes (SynthSeg)";
+      if (ui.auditRegionBadge) ui.auditRegionBadge.textContent = "Ventrículo Lateral (SynthSeg)";
+      if (ui.floatingLegend) {
+        ui.floatingLegend.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500 inline-block"></span> Calota (CPS Entrada N=128)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Ventrículos Fijos (CT)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Ventrículos Registrados (RM)</span>
+          <span class="flex items-center gap-1.5 text-blue-700 font-medium">Landmarks de Validación (N=64)</span>
+        `;
+      }
+
       const vData = dataVentPatients ? dataVentPatients[String(state.patientId)] : null;
       if (vData) {
         state.slice = vData.slice;
@@ -267,6 +328,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       ui.patientContainer.classList.add("hidden");
       ui.sliceContainer.classList.add("hidden");
       ui.angleContainer.classList.remove("hidden");
+
+      if (ui.togglePointsLabel) ui.togglePointsLabel.textContent = "Mostrar Nodos Ground Truth (N=96)";
+      if (ui.tabLandmarksHeader) ui.tabLandmarksHeader.textContent = "Auditoría de Nodos Ground Truth (N=96)";
+      if (ui.tabLandmarksCount) ui.tabLandmarksCount.textContent = "96 puntos analíticos uniformes (GT)";
+      if (ui.auditRegionBadge) ui.auditRegionBadge.textContent = "Rejilla Sintética";
+      if (ui.floatingLegend) {
+        ui.floatingLegend.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-600 inline-block"></span> Malla GT Analítica</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Malla Registrada</span>
+          <span class="flex items-center gap-1.5 text-blue-700 font-medium">Nodos de Control GT</span>
+        `;
+      }
 
       const angle = state.angle;
       const gridFilters = {
@@ -324,6 +397,42 @@ document.addEventListener("DOMContentLoaded", async () => {
         cpsRenderer.setData(null, state.method, true, fullGridData);
         const mData = fullGridData.methods[state.method];
         updateMetricsGrid(mData);
+      }
+    } else if (state.experiment === "ventriculos_directo") {
+      ui.patientContainer.classList.remove("hidden");
+      ui.sliceContainer.classList.remove("hidden");
+      ui.angleContainer.classList.add("hidden");
+
+      if (ui.togglePointsLabel) ui.togglePointsLabel.textContent = "Mostrar Landmarks CPS Ventriculares (N=64)";
+      if (ui.tabLandmarksHeader) ui.tabLandmarksHeader.textContent = "Registro Directo en Cavidades Ventriculares (N=64)";
+      if (ui.tabLandmarksCount) ui.tabLandmarksCount.textContent = "64 correspondencias directas sobre cavidad cóncava (sin calota / craniectomía)";
+      if (ui.auditRegionBadge) ui.auditRegionBadge.textContent = "Ventrículo Lateral (Registro Directo en Cavidades)";
+      if (ui.floatingLegend) {
+        ui.floatingLegend.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Ventrículos Fijos (CT)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Ventrículos Registrados (RM)</span>
+          <span class="flex items-center gap-1.5 text-blue-700 font-medium">CPS Directo en Cavidad (N=64)</span>
+        `;
+      }
+
+      const vdData = dataVentDirPatients ? dataVentDirPatients[String(state.patientId)] : null;
+      if (vdData) {
+        state.slice = vdData.slice;
+        if (ui.sliceSlider) ui.sliceSlider.value = state.slice;
+        if (ui.sliceBadge) ui.sliceBadge.textContent = `Corte ${state.slice}`;
+
+        const mData = vdData.methods ? vdData.methods[state.method] : null;
+        const filters = (mData && mData.filters) ? mData.filters : {
+          ct: vdData.fixed_image,
+          mr: vdData.moving_image,
+          overlay: vdData.fixed_image
+        };
+
+        await viewer.setFilters(filters);
+        await viewer.setFilter(state.filter);
+        cpsRenderer.setData(vdData, state.method, false);
+
+        updateMetricsVentriclesDirecto(mData);
       }
     }
 
@@ -410,6 +519,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  function updateMetricsVentriclesDirecto(mData) {
+    if (!mData) return;
+    const tre = mData.tre_vent_mm !== undefined ? mData.tre_vent_mm : (mData.mean_tre_mm || 0);
+    const dsc = mData.dsc_vent !== undefined ? mData.dsc_vent : (mData.dsc || 0);
+    const cpu = mData.tiempo_s !== undefined ? mData.tiempo_s : (mData.cpu_time_s || 0);
+    const success = mData.exito_vent !== undefined ? mData.exito_vent : mData.success;
+
+    ui.treBadgeValue.textContent = `${tre.toFixed(2)} mm`;
+    ui.treBadgeContainer.className = "metric-badge " + (tre < 2.0 ? "badge-success" : (tre < 3.0 ? "badge-warning" : "badge-danger"));
+    ui.dscBadgeValue.textContent = `${(dsc * 100).toFixed(1)}%`;
+    ui.cpuBadgeValue.textContent = `${cpu.toFixed(3)} s`;
+
+    if (success) {
+      ui.statusBadge.innerHTML = `<span class="pulse-indicator"></span><span class="text-emerald-700 font-semibold">ÉXITO CPS EN CAVIDADES (&lt;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 shadow-sm";
+    } else {
+      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-700 font-semibold">COLAPSO SIN CPS (&ge;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-50 border border-red-200 text-red-800 shadow-sm";
+    }
+  }
+
   function renderAuditCard(details) {
     if (!details) {
       ui.auditCard.classList.add("hidden");
@@ -423,6 +553,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     ui.auditMovingCoords.textContent = `(${details.movingPx[0]}, ${details.movingPx[1]}) px | [${details.movingMm[0]}, ${details.movingMm[1]}] mm`;
     ui.auditDisplacement.textContent = `Δx: ${details.displacementMm[0]} mm, Δy: ${details.displacementMm[1]} mm`;
     ui.auditTreValue.textContent = `${details.treMm.toFixed(3)} mm`;
+
+    const scenarioContainer = document.getElementById("audit-scenario-container");
+    const scenarioDesc = document.getElementById("audit-scenario-desc");
+    if (state.experiment === "ventriculos_directo") {
+      if (scenarioContainer && scenarioDesc) {
+        scenarioContainer.classList.remove("hidden");
+        scenarioDesc.textContent = "Registro Directo sobre Ventrículos (Craniectomía / Cropped FOV / Cavidades Internas) — Invarianza geométrica de firma CPS en cavidades cóncavas sin calota ósea.";
+      }
+    } else if (scenarioContainer) {
+      scenarioContainer.classList.add("hidden");
+    }
 
     if (details.isSuccess) {
       ui.auditTrePill.textContent = "CLÍNICAMENTE APROBADO (<2mm)";
@@ -554,6 +695,40 @@ document.addEventListener("DOMContentLoaded", async () => {
           </td>
           <td class="py-2.5 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-700 font-semibold" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</td>
           <td class="py-2.5 px-3 font-mono text-right text-slate-700">Δθ: ${ang}°</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-500">${cpu}s</td>
+          <td class="py-2.5 px-3 text-center">${statusPill}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } else if (state.experiment === "ventriculos_directo" && dataVentDirPatients) {
+      const vdData = dataVentDirPatients[String(state.patientId)];
+      if (!vdData || !vdData.methods) return;
+
+      Object.entries(vdData.methods).forEach(([mKey, mVal]) => {
+        const isCurrent = mKey === state.method;
+        const tr = document.createElement("tr");
+        tr.className = `border-b border-slate-200 audit-table-row ${isCurrent ? "selected" : ""}`;
+        tr.onclick = () => {
+          state.method = mKey;
+          ui.methodSelect.value = mKey;
+          updateActiveView();
+        };
+
+        const tre = mVal.tre_vent_mm !== undefined ? mVal.tre_vent_mm : (mVal.mean_tre_mm || 0);
+        const dsc = ((mVal.dsc_vent !== undefined ? mVal.dsc_vent : mVal.dsc) * 100).toFixed(1);
+        const cpu = (mVal.tiempo_s !== undefined ? mVal.tiempo_s : mVal.cpu_time_s).toFixed(3);
+        const success = mVal.exito_vent !== undefined ? mVal.exito_vent : mVal.success;
+        const statusPill = success
+          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Aprobado</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-medium">Fallido</span>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 flex items-center gap-2">
+            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-blue-600"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+            <span class="${isCurrent ? "font-semibold text-blue-900" : "text-slate-800"}">${mVal.method_name || methodLabels[mKey] || mKey}</span>
+          </td>
+          <td class="py-2.5 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-700 font-semibold" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-700">${dsc}%</td>
           <td class="py-2.5 px-3 font-mono text-right text-slate-500">${cpu}s</td>
           <td class="py-2.5 px-3 text-center">${statusPill}</td>
         `;
