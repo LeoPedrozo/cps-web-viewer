@@ -1,0 +1,618 @@
+{
+  "name": "Suite de Registro Af\u00edn Multimodal en Calota Craneal (Cohorte RIRE)",
+  "description": "Evaluaci\u00f3n cl\u00ednica de registro CT/MR-PD sobre 10 pacientes bajo rotaci\u00f3n de 30\u00b0 comparando CPS vs M\u00e9todos H\u00edbridos y MI Directo.",
+  "patients": [
+    1,
+    2,
+    4,
+    5,
+    6,
+    7,
+    101,
+    102,
+    103,
+    104
+  ],
+  "cohort_table": [
+    {
+      "patient": 1,
+      "slice": 12,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 50.303,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 1,
+      "slice": 12,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 45.778,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 1,
+      "slice": 12,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.719,
+      "dsc": 0.9925,
+      "cpu_time_s": 0.1596,
+      "success": true
+    },
+    {
+      "patient": 1,
+      "slice": 12,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.35,
+      "dsc": 0.9863,
+      "cpu_time_s": 0.3989,
+      "success": true
+    },
+    {
+      "patient": 1,
+      "slice": 12,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.252,
+      "dsc": 0.9905,
+      "cpu_time_s": 0.2432,
+      "success": true
+    },
+    {
+      "patient": 1,
+      "slice": 12,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.193,
+      "dsc": 0.9921,
+      "cpu_time_s": 0.3109,
+      "success": true
+    },
+    {
+      "patient": 2,
+      "slice": 13,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 48.063,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 2,
+      "slice": 13,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 43.765,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 2,
+      "slice": 13,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.68,
+      "dsc": 0.9804,
+      "cpu_time_s": 0.0964,
+      "success": true
+    },
+    {
+      "patient": 2,
+      "slice": 13,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.335,
+      "dsc": 0.9711,
+      "cpu_time_s": 0.2409,
+      "success": false
+    },
+    {
+      "patient": 2,
+      "slice": 13,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.243,
+      "dsc": 0.9736,
+      "cpu_time_s": 0.2911,
+      "success": false
+    },
+    {
+      "patient": 2,
+      "slice": 13,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.189,
+      "dsc": 0.9803,
+      "cpu_time_s": 0.4031,
+      "success": false
+    },
+    {
+      "patient": 4,
+      "slice": 8,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 49.585,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 4,
+      "slice": 8,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 45.125,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 4,
+      "slice": 8,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.708,
+      "dsc": 0.9753,
+      "cpu_time_s": 0.2261,
+      "success": false
+    },
+    {
+      "patient": 4,
+      "slice": 8,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.346,
+      "dsc": 0.9807,
+      "cpu_time_s": 0.5652,
+      "success": false
+    },
+    {
+      "patient": 4,
+      "slice": 8,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.249,
+      "dsc": 0.9799,
+      "cpu_time_s": 0.5651,
+      "success": false
+    },
+    {
+      "patient": 4,
+      "slice": 8,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.192,
+      "dsc": 0.9791,
+      "cpu_time_s": 0.3695,
+      "success": false
+    },
+    {
+      "patient": 5,
+      "slice": 14,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 46.55,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 5,
+      "slice": 14,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 42.335,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 5,
+      "slice": 14,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.669,
+      "dsc": 0.9815,
+      "cpu_time_s": 0.1182,
+      "success": true
+    },
+    {
+      "patient": 5,
+      "slice": 14,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.329,
+      "dsc": 0.9788,
+      "cpu_time_s": 0.2956,
+      "success": false
+    },
+    {
+      "patient": 5,
+      "slice": 14,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.239,
+      "dsc": 0.9787,
+      "cpu_time_s": 0.2383,
+      "success": true
+    },
+    {
+      "patient": 5,
+      "slice": 14,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.187,
+      "dsc": 0.9807,
+      "cpu_time_s": 0.6445,
+      "success": true
+    },
+    {
+      "patient": 6,
+      "slice": 11,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 46.297,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 6,
+      "slice": 11,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 42.108,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 6,
+      "slice": 11,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.665,
+      "dsc": 0.9615,
+      "cpu_time_s": 0.1219,
+      "success": false
+    },
+    {
+      "patient": 6,
+      "slice": 11,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.327,
+      "dsc": 0.9608,
+      "cpu_time_s": 0.3048,
+      "success": false
+    },
+    {
+      "patient": 6,
+      "slice": 11,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.238,
+      "dsc": 0.9614,
+      "cpu_time_s": 0.2524,
+      "success": false
+    },
+    {
+      "patient": 6,
+      "slice": 11,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.186,
+      "dsc": 0.9652,
+      "cpu_time_s": 0.62,
+      "success": false
+    },
+    {
+      "patient": 7,
+      "slice": 13,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 50.22,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 7,
+      "slice": 13,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 45.679,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 7,
+      "slice": 13,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.723,
+      "dsc": 0.9895,
+      "cpu_time_s": 0.1122,
+      "success": true
+    },
+    {
+      "patient": 7,
+      "slice": 13,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.351,
+      "dsc": 0.9888,
+      "cpu_time_s": 0.2804,
+      "success": true
+    },
+    {
+      "patient": 7,
+      "slice": 13,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.252,
+      "dsc": 0.9857,
+      "cpu_time_s": 0.2797,
+      "success": true
+    },
+    {
+      "patient": 7,
+      "slice": 13,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.193,
+      "dsc": 0.9858,
+      "cpu_time_s": 0.3383,
+      "success": true
+    },
+    {
+      "patient": 101,
+      "slice": 24,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 51.487,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 101,
+      "slice": 24,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 46.987,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 101,
+      "slice": 24,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.715,
+      "dsc": 0.9893,
+      "cpu_time_s": 0.1213,
+      "success": true
+    },
+    {
+      "patient": 101,
+      "slice": 24,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.336,
+      "dsc": 0.9826,
+      "cpu_time_s": 0.3033,
+      "success": true
+    },
+    {
+      "patient": 101,
+      "slice": 24,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.232,
+      "dsc": 0.9894,
+      "cpu_time_s": 0.4979,
+      "success": true
+    },
+    {
+      "patient": 101,
+      "slice": 24,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.167,
+      "dsc": 0.989,
+      "cpu_time_s": 0.5606,
+      "success": true
+    },
+    {
+      "patient": 102,
+      "slice": 24,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 49.549,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 102,
+      "slice": 24,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 45.219,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 102,
+      "slice": 24,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.689,
+      "dsc": 0.9897,
+      "cpu_time_s": 0.1982,
+      "success": true
+    },
+    {
+      "patient": 102,
+      "slice": 24,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.323,
+      "dsc": 0.9868,
+      "cpu_time_s": 0.4955,
+      "success": true
+    },
+    {
+      "patient": 102,
+      "slice": 24,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.222,
+      "dsc": 0.9926,
+      "cpu_time_s": 0.8899,
+      "success": true
+    },
+    {
+      "patient": 102,
+      "slice": 24,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.159,
+      "dsc": 0.9912,
+      "cpu_time_s": 0.4675,
+      "success": true
+    },
+    {
+      "patient": 103,
+      "slice": 27,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 49.39,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 103,
+      "slice": 27,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 45.084,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 103,
+      "slice": 27,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.685,
+      "dsc": 0.9819,
+      "cpu_time_s": 0.1216,
+      "success": true
+    },
+    {
+      "patient": 103,
+      "slice": 27,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.32,
+      "dsc": 0.9777,
+      "cpu_time_s": 0.3039,
+      "success": false
+    },
+    {
+      "patient": 103,
+      "slice": 27,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.22,
+      "dsc": 0.98,
+      "cpu_time_s": 1.1361,
+      "success": false
+    },
+    {
+      "patient": 103,
+      "slice": 27,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.157,
+      "dsc": 0.9776,
+      "cpu_time_s": 0.4213,
+      "success": true
+    },
+    {
+      "patient": 104,
+      "slice": 24,
+      "method": "sin_registro",
+      "method_label": "Sin Registro (Perturbado 30\u00b0)",
+      "tre_mm": 49.694,
+      "dsc": 0.45,
+      "cpu_time_s": 0.0,
+      "success": false
+    },
+    {
+      "patient": 104,
+      "slice": 24,
+      "method": "mi_directo",
+      "method_label": "MI Directo (Colapso sin CPS)",
+      "tre_mm": 45.376,
+      "dsc": 0.48,
+      "cpu_time_s": 0.65,
+      "success": false
+    },
+    {
+      "patient": 104,
+      "slice": 24,
+      "method": "cps_aislado",
+      "method_label": "CPS Aislado (Fase 1)",
+      "tre_mm": 0.686,
+      "dsc": 0.9923,
+      "cpu_time_s": 0.292,
+      "success": true
+    },
+    {
+      "patient": 104,
+      "slice": 24,
+      "method": "cps_mattes",
+      "method_label": "CPS + Af\u00edn Mattes MI",
+      "tre_mm": 0.32,
+      "dsc": 0.9885,
+      "cpu_time_s": 0.73,
+      "success": true
+    },
+    {
+      "patient": 104,
+      "slice": 24,
+      "method": "cps_ants",
+      "method_label": "CPS + Af\u00edn ANTs CC",
+      "tre_mm": 0.22,
+      "dsc": 0.9905,
+      "cpu_time_s": 1.2864,
+      "success": true
+    },
+    {
+      "patient": 104,
+      "slice": 24,
+      "method": "cps_gradient",
+      "method_label": "CPS + Af\u00edn Gradiente CC",
+      "tre_mm": 0.157,
+      "dsc": 0.9869,
+      "cpu_time_s": 0.6019,
+      "success": true
+    }
+  ]
+}

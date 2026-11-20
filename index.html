@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CPS Scientific Viewer | Auditoría Biomédica de Registro de Imágenes</title>
+  
+  <!-- CDN TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#0b0f19',
+              panel: '#0f172a',
+              card: '#1e293b',
+              cyan: '#06b6d4',
+              emerald: '#10b981',
+              magenta: '#ec4899',
+              purple: '#a855f7'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Hoja de estilos del proyecto -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-[#0b0f19] text-slate-100 flex h-screen w-screen overflow-hidden">
+
+  <!-- ========================================================================= -->
+  <!-- 1. BARRA LATERAL IZQUIERDA DE CONTROL (SIDEBAR)                           -->
+  <!-- ========================================================================= -->
+  <aside class="w-80 md:w-88 lg:w-96 glass-panel flex flex-col h-full border-r border-slate-800 z-30 shrink-0">
+    
+    <!-- Header Branding -->
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-cyan-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="scan" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-2">
+            CPS Scientific Viewer
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800 font-mono">v2.4</span>
+          </h1>
+          <p class="text-xs text-slate-400">Auditoría Biomédica de Registro</p>
+        </div>
+      </div>
+      <span class="pulse-indicator"></span>
+    </div>
+
+    <!-- Controles con Scrollbar Suave -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-5">
+      
+      <!-- Selector de Experimento / Rama -->
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="folder-git-2" class="w-3.5 h-3.5 text-cyan-400"></i> Experimento Activo
+        </label>
+        <select id="exp-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all cursor-pointer">
+          <option value="calota">🧠 Experimento 1: Calota Craneal (RIRE - Exp 09, 10, 11)</option>
+          <option value="ventriculos">🔬 Experimento 2: Estrategia 1 - Ventrículos (SynthSeg)</option>
+          <option value="grid_sintetico">📐 Experimento 3: Estrategia 2 - Rejilla Sintética (GT)</option>
+        </select>
+      </div>
+
+      <!-- Selector de Paciente (Dinámico para Exp 1 y 2) -->
+      <div id="patient-control-container" class="space-y-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+          <span class="flex items-center gap-1.5"><i data-lucide="user" class="w-3.5 h-3.5 text-cyan-400"></i> Paciente (Cohorte RIRE)</span>
+          <span class="text-[10px] text-cyan-400 font-mono">N=10 Casos</span>
+        </label>
+        <select id="patient-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+          <option value="1">Paciente 001 (Slice representativo 12)</option>
+          <option value="2">Paciente 002 (Slice representativo 13)</option>
+          <option value="4">Paciente 004 (Slice representativo 8)</option>
+          <option value="5">Paciente 005 (Slice representativo 14)</option>
+          <option value="6">Paciente 006 (Slice representativo 11)</option>
+          <option value="7">Paciente 007 (Slice representativo 13)</option>
+          <option value="101">Paciente 101 (Slice representativo 24)</option>
+          <option value="102">Paciente 102 (Slice representativo 24)</option>
+          <option value="103">Paciente 103 (Slice representativo 27)</option>
+          <option value="104">Paciente 104 (Slice representativo 24)</option>
+        </select>
+      </div>
+
+      <!-- Slider de Corte Axial (Slice) -->
+      <div id="slice-control-container" class="space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <label class="font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-400"></i> Corte Tomográfico
+          </label>
+          <span id="slice-badge" class="font-mono text-cyan-400 font-semibold text-xs bg-slate-800 px-2 py-0.5 rounded border border-slate-700">Corte 12</span>
+        </div>
+        <input type="range" id="slice-slider" min="0" max="30" value="12" class="w-full">
+      </div>
+
+      <!-- Selector de Ángulo (Exclusivo para Experimento 3: Rejilla Sintética) -->
+      <div id="angle-control-container" class="space-y-2 hidden">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-cyan-400"></i> Ángulo de Deformación Sintética
+        </label>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="0">0°</button>
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="15">15°</button>
+          <button type="button" class="angle-pill pill-btn active text-xs justify-center" data-angle="30">30°</button>
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="45">45°</button>
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="60">60°</button>
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="75">75°</button>
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="90">90°</button>
+        </div>
+      </div>
+
+      <!-- Selector de Método / Fase de Registro -->
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+          <span class="flex items-center gap-1.5"><i data-lucide="cpu" class="w-3.5 h-3.5 text-emerald-400"></i> Método de Registro</span>
+        </label>
+        <select id="method-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+          <option value="cps_gradient" selected>✨ CPS + Afín Gradiente CC (Híbrido Óptimo)</option>
+          <option value="cps_ants">⭐ CPS + Afín ANTs CC (Híbrido Vecindad)</option>
+          <option value="cps_mattes">⚡ CPS + Afín Mattes MI (Híbrido Clásico)</option>
+          <option value="cps_aislado">🎯 CPS Aislado (Fase 1 - Contornos)</option>
+          <option value="mi_directo">⚠️ MI Directo (Colapso sin CPS - Mínimo Local)</option>
+          <option value="sin_registro">❌ Sin Registro (Perturbado 30° / Desalineado)</option>
+        </select>
+      </div>
+
+      <!-- Selector de Filtro de Imagen Biomédica -->
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="eye" class="w-3.5 h-3.5 text-purple-400"></i> Filtro de Visualización
+        </label>
+        <select id="filter-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer">
+          <option value="false_color" selected>🟢🟣 Falso Color Bimodal (Verde=Fija / Magenta=Móvil)</option>
+          <option value="checkerboard">🏁 Tablero de Ajedrez Dinámico (Checkerboard)</option>
+          <option value="alpha_blend">🌓 Mezcla Continua de Opacidad (Alpha Blend)</option>
+          <option value="difference">🔥 Mapa de Calor de Diferencia Residual (Inferno)</option>
+          <option value="split_curtain">✂️ Cortina Dividida Interactiva (Swipe)</option>
+        </select>
+      </div>
+
+      <!-- Controles Dinámicos de Filtros -->
+      <!-- Checkerboard Size Slider -->
+      <div id="checker-control-container" class="space-y-1.5 hidden p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-medium">Granularidad Cuadrícula:</span>
+          <span id="checker-badge" class="font-mono text-cyan-400 font-semibold">8x8</span>
+        </div>
+        <input type="range" id="checker-slider" min="4" max="32" step="2" value="8" class="w-full">
+      </div>
+
+      <!-- Alpha Opacity Slider -->
+      <div id="alpha-control-container" class="space-y-1.5 hidden p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-medium">Opacidad Móvil (MR):</span>
+          <span id="alpha-badge" class="font-mono text-cyan-400 font-semibold">50%</span>
+        </div>
+        <input type="range" id="alpha-slider" min="0" max="100" value="50" class="w-full">
+      </div>
+
+      <!-- Split Curtain Position Slider -->
+      <div id="curtain-control-container" class="space-y-1.5 hidden p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-300 font-medium">División Cortina:</span>
+          <span id="curtain-badge" class="font-mono text-cyan-400 font-semibold">50%</span>
+        </div>
+        <input type="range" id="curtain-slider" min="1" max="99" value="50" class="w-full">
+      </div>
+
+      <!-- Toggles de Capas Vectoriales CPS -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-800">
+        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="layers-3" class="w-3.5 h-3.5 text-cyan-400"></i> Capas Vectoriales CPS
+        </label>
+        
+        <div class="space-y-2 text-xs text-slate-300">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Mostrar Puntos CPS (N=128)
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="toggle-points" checked>
+              <span class="slider-switch"></span>
+            </span>
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Mostrar Líneas de Matching (TRE)
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="toggle-vectors" checked>
+              <span class="slider-switch"></span>
+            </span>
+          </label>
+
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-magenta-400"></span> Mostrar Contornos / Malla
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="toggle-masks" checked>
+              <span class="slider-switch"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Controles de Navegación Zoom / Pan -->
+      <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-1">
+          <button id="btn-zoom-in" class="pill-btn px-2.5 py-1 text-xs" title="Zoom In (+)">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btn-zoom-out" class="pill-btn px-2.5 py-1 text-xs" title="Zoom Out (-)">
+            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btn-reset-view" class="pill-btn px-2.5 py-1 text-xs" title="Restablecer Vista (R)">
+            <i data-lucide="maximize" class="w-3.5 h-3.5"></i> Ajustar
+          </button>
+        </div>
+        <span id="zoom-level-badge" class="font-mono text-xs text-slate-400">100%</span>
+      </div>
+
+    </div>
+
+    <!-- Footer Información -->
+    <div class="p-3 bg-slate-950/70 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+      <span>GitHub Pages Deploy Ready</span>
+      <span class="font-mono">ITK / CPS Engine</span>
+    </div>
+
+  </aside>
+
+  <!-- ========================================================================= -->
+  <!-- 2. ÁREA PRINCIPAL CENTRAL (VIEWPORT Y MÉTRICAS)                           -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+    
+    <!-- Panel Superior de Métricas en Vivo -->
+    <header class="p-3.5 glass-panel border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 z-20 shrink-0">
+      
+      <!-- Badges Métricos Grandes -->
+      <div class="flex items-center gap-3">
+        
+        <!-- TRE Medio -->
+        <div id="metric-tre-badge" class="metric-badge badge-success">
+          <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">TRE Medio</div>
+          <div id="metric-tre-value" class="text-xl font-bold font-mono text-emerald-400 tracking-tight">0.89 mm</div>
+        </div>
+
+        <!-- DSC (Dice) -->
+        <div class="metric-badge">
+          <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Similitud Dice (DSC)</div>
+          <div id="metric-dsc-value" class="text-xl font-bold font-mono text-cyan-300 tracking-tight">99.2%</div>
+        </div>
+
+        <!-- Tiempo CPU -->
+        <div class="metric-badge">
+          <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Cómputo CPU</div>
+          <div id="metric-cpu-value" class="text-xl font-bold font-mono text-slate-200 tracking-tight">0.550 s</div>
+        </div>
+
+        <!-- Estado de Éxito Clínico -->
+        <div id="metric-status-badge" class="px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-950/60 border border-emerald-500/40 text-emerald-300">
+          <span class="pulse-indicator bg-emerald-500"></span>
+          <span>APROBADO CLÍNICAMENTE (&lt;2mm)</span>
+        </div>
+
+      </div>
+
+      <!-- Coordenadas y Tracking bajo el ratón -->
+      <div id="mouse-coords-tracker" class="text-xs font-mono text-slate-400 hidden md:block">
+        Zoom: 100% | Panning: Activo | Rueda para zoom
+      </div>
+
+    </header>
+
+    <!-- Canvas Central con Visor Médico -->
+    <div class="flex-1 relative viewer-canvas-wrapper">
+      
+      <canvas id="main-canvas" class="w-full h-full block"></canvas>
+
+      <!-- Tarjeta Flotante de Auditoría CPS (Popup al hacer clic sobre cualquier punto) -->
+      <div id="audit-card" class="audit-card p-4 hidden top-6 right-6">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-700/80 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span>
+            <span class="font-bold text-sm text-cyan-300">Auditoría Landmark <span id="audit-landmark-idx" class="font-mono text-white">#0</span></span>
+          </div>
+          <button id="audit-card-close" class="text-slate-400 hover:text-white transition-colors" title="Cerrar auditoría">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between py-1 border-b border-slate-800">
+            <span class="text-slate-400">Región Anatómica:</span>
+            <span id="audit-region-badge" class="font-semibold text-slate-200">Calota Ósea</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-slate-800">
+            <span class="text-slate-400">Coord. Fija (CT):</span>
+            <span id="audit-fixed-coords" class="font-mono text-cyan-400">(256, 120) px</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-slate-800">
+            <span class="text-slate-400">Coord. Móvil Ref. (MR):</span>
+            <span id="audit-moving-coords" class="font-mono text-pink-400">(256, 121) px</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-slate-800">
+            <span class="text-slate-400">Vector Desplazamiento:</span>
+            <span id="audit-displacement" class="font-mono text-slate-300">Δx: 0.12 mm, Δy: 0.08 mm</span>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-slate-300 font-semibold">Error Local TRE_i:</span>
+            <span id="audit-tre-value" class="text-base font-bold font-mono text-emerald-400">0.452 mm</span>
+          </div>
+          <div class="pt-1 flex justify-end">
+            <span id="audit-tre-pill" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/40">
+              CLÍNICAMENTE APROBADO (&lt;2mm)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leyenda Rápida Flotante -->
+      <div class="absolute bottom-4 left-4 glass-card px-3 py-1.5 rounded-lg flex items-center gap-3 text-xs text-slate-300 pointer-events-none">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Modalidad Fija (CT)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> Modalidad Móvil (MR-PD)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> Landmarks CPS (N=128)</span>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 3. PANEL INFERIOR ANALÍTICO CON PESTAÑAS                                  -->
+    <!-- ========================================================================= -->
+    <section class="h-64 glass-panel border-t border-slate-800 flex flex-col z-20 shrink-0">
+      
+      <!-- Barra de Pestañas -->
+      <div class="flex items-center border-b border-slate-800 px-4 bg-slate-950/40">
+        <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-cyan-500 text-cyan-400 active flex items-center gap-2 transition-colors" data-target="tab-comparativa">
+          <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Tabla Comparativa de Métodos
+        </button>
+        <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-colors" data-target="tab-landmarks">
+          <i data-lucide="target" class="w-3.5 h-3.5"></i> Auditoría de Landmarks CPS (N=128)
+        </button>
+        <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-colors" data-target="tab-grid-analysis">
+          <i data-lucide="grid" class="w-3.5 h-3.5"></i> Descomposición Calota vs Parénquima
+        </button>
+        <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 transition-colors" data-target="tab-teoria">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Fundamento Matemático CPS
+        </button>
+      </div>
+
+      <!-- Contenido de las Pestañas -->
+      <div class="flex-1 overflow-y-auto p-3">
+        
+        <!-- Pestaña 1: Tabla Comparativa -->
+        <div id="tab-comparativa" class="tab-pane">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-700/80 uppercase font-semibold">
+                <th class="py-2 px-3">Método Evaluado</th>
+                <th class="py-2 px-3 text-right">TRE Medio (mm)</th>
+                <th class="py-2 px-3 text-right">Solapamiento DSC (%)</th>
+                <th class="py-2 px-3 text-right">Tiempo CPU (s)</th>
+                <th class="py-2 px-3 text-center">Estado Clínico</th>
+              </tr>
+            </thead>
+            <tbody id="comparative-table-body">
+              <!-- Se puebla dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pestaña 2: Auditoría Detallada de Landmarks -->
+        <div id="tab-landmarks" class="tab-pane hidden">
+          <div class="mb-2 text-xs text-slate-400 flex items-center justify-between">
+            <span>Haz clic en cualquier fila para enfocar el par homólogo en el lienzo:</span>
+            <span class="text-cyan-400 font-mono">128 pares de landmarks</span>
+          </div>
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-700/80 uppercase font-semibold">
+                <th class="py-1.5 px-3">Landmark</th>
+                <th class="py-1.5 px-3">Región</th>
+                <th class="py-1.5 px-3">Fijo (x, y)</th>
+                <th class="py-1.5 px-3">Móvil Transformado</th>
+                <th class="py-1.5 px-3">Desplazamiento (Δx / Δy)</th>
+                <th class="py-1.5 px-3 text-right">Error TRE_i (mm)</th>
+              </tr>
+            </thead>
+            <tbody id="landmarks-table-body">
+              <!-- Se puebla dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pestaña 3: Descomposición Calota vs Parénquima (Estrategia 2) -->
+        <div id="tab-grid-analysis" class="tab-pane hidden">
+          <div id="grid-analysis-container">
+            <!-- Se puebla dinámicamente con los badges de calota vs cerebro -->
+          </div>
+        </div>
+
+        <!-- Pestaña 4: Fundamento Teórico CPS -->
+        <div id="tab-teoria" class="tab-pane hidden text-xs text-slate-300 space-y-3 leading-relaxed max-w-4xl">
+          <h3 class="text-sm font-bold text-cyan-400">Contour-Point Signature (CPS) en Registro Médico Bimodal</h3>
+          <p>
+            El descriptor CPS construye una firma geométrica 1D invariantemente parametrizada a lo largo del perímetro de una estructura anatómica cerrada. Al calcular la matriz de distancias relativas inter-vértices ponderada por el área poligonal normalizada, resuelve el desfase angular óptimo mediante correlación cruzada circular en $O(N \log N)$.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div class="glass-card p-3 rounded-lg">
+              <span class="font-bold text-slate-200 block mb-1">Invarianza a Rotaciones Arbitrarias:</span>
+              El algoritmo supera la limitación crítica de mínimos locales en Métodos de Información Mutua (Mattes MI) pura, la cual colapsa ante rotaciones superiores a ±15°. CPS inicializa el espacio afín globalmente dentro del rango de captura de los algoritmos de gradiente.
+            </div>
+            <div class="glass-card p-3 rounded-lg">
+              <span class="font-bold text-slate-200 block mb-1">Validación Multicéntrica RIRE:</span>
+              Evaluado exhaustivamente sobre la cohorte retrospectiva del Vanderbilt RIRE Project (CT, MR-T1, MR-T2, MR-PD) y segmentaciones anatómicas intracraneales mediante FreeSurfer SynthSeg y SynthStrip.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Loader de Arranque -->
+  <div id="app-loader" class="fixed inset-0 bg-[#0b0f19] z-50 flex flex-col items-center justify-center gap-4 transition-opacity duration-300">
+    <div class="w-12 h-12 rounded-full border-4 border-cyan-500/20 border-t-cyan-400 animate-spin"></div>
+    <div class="text-sm font-semibold text-slate-300">Inicializando CPS Scientific Web Viewer...</div>
+    <div class="text-xs text-slate-500">Cargando modelos, imágenes RIRE y firmas anatómicas</div>
+  </div>
+
+  <!-- Scripts de la Aplicación -->
+  <script src="js/data_service.js"></script>
+  <script src="js/viewer.js"></script>
+  <script src="js/cps_canvas.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
