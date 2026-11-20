@@ -1,0 +1,56 @@
+{
+  "experiment": "calota",
+  "title": "Superaci\u00f3n de M\u00ednimos Locales Rotacionales en Calota Craneal (RIRE)",
+  "description": "Comparativa de registro multimodal CT / RM-PD bajo perturbaci\u00f3n rotacional severa (35\u00b0). Demostraci\u00f3n del colapso de MI Directo frente a la robustez global del descriptor CPS y m\u00e9todos h\u00edbridos afines.",
+  "rotation_deg": 35.0,
+  "patients": [
+    {
+      "id": "001",
+      "patient_num": 1,
+      "slice": 12,
+      "json_file": "p001_s12_data.json",
+      "fixed_image": "p001_s12_fixed_ct.png",
+      "moving_image": "p001_s12_moving_mr_initial.png",
+      "metrics": {
+        "sin_registro": 49.472,
+        "mi_directo": 47.048,
+        "cps_aislado": 0.803,
+        "cps_mattes": 1.547,
+        "cps_ants": 5.277,
+        "cps_gradient": 0.914
+      }
+    },
+    {
+      "id": "002",
+      "patient_num": 2,
+      "slice": 12,
+      "json_file": "p002_s12_data.json",
+      "fixed_image": "p002_s12_fixed_ct.png",
+      "moving_image": "p002_s12_moving_mr_initial.png",
+      "metrics": {
+        "sin_registro": 54.439,
+        "mi_directo": 45.682,
+        "cps_aislado": 2.261,
+        "cps_mattes": 3.725,
+        "cps_ants": 2.387,
+        "cps_gradient": 3.193
+      }
+    },
+    {
+      "id": "104",
+      "patient_num": 104,
+      "slice": 12,
+      "json_file": "p104_s12_data.json",
+      "fixed_image": "p104_s12_fixed_ct.png",
+      "moving_image": "p104_s12_moving_mr_initial.png",
+      "metrics": {
+        "sin_registro": 36.723,
+        "mi_directo": 36.623,
+        "cps_aislado": 15.841,
+        "cps_mattes": 15.732,
+        "cps_ants": 15.762,
+        "cps_gradient": 16.938
+      }
+    }
+  ]
+}

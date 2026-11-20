@@ -1,0 +1,168 @@
+{
+  "experiment": "estrategia_1_ventriculos",
+  "title": "Estrategia 1: Validaci\u00f3n Anat\u00f3mica Interna en Ventr\u00edculos Cerebrales",
+  "description": "Evaluaci\u00f3n morfom\u00e9trica bimodal (CT / RM-PD) en ventr\u00edculos extra\u00eddos mediante FreeSurfer SynthSeg bajo rotaci\u00f3n inducida de 30\u00b0. Inicializaci\u00f3n global en calota con CPS y refinamiento intracraneal con m\u00e1scara SynthStrip.",
+  "rotation_deg": 30.0,
+  "cohort_patients": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    101,
+    102,
+    103,
+    104
+  ],
+  "summary_metrics": {
+    "sin_registro": {
+      "mean_tre_mm": 41.295,
+      "median_tre_mm": 33.523,
+      "mean_dsc": 0.08,
+      "mean_hd95_mm": 44.015,
+      "mean_time_s": 0.0,
+      "success_rate_pct": 0.0
+    },
+    "mi_directo": {
+      "mean_tre_mm": 32.556,
+      "median_tre_mm": 28.854,
+      "mean_dsc": 0.091,
+      "mean_hd95_mm": 34.834,
+      "mean_time_s": 0.51,
+      "success_rate_pct": 0.0
+    },
+    "cps_aislado": {
+      "mean_tre_mm": 23.234,
+      "median_tre_mm": 25.35,
+      "mean_dsc": 0.369,
+      "mean_hd95_mm": 25.44,
+      "mean_time_s": 0.084,
+      "success_rate_pct": 0.0
+    },
+    "cps_mattes": {
+      "mean_tre_mm": 22.105,
+      "median_tre_mm": 24.834,
+      "mean_dsc": 0.387,
+      "mean_hd95_mm": 24.518,
+      "mean_time_s": 0.273,
+      "success_rate_pct": 11.1
+    },
+    "cps_ants": {
+      "mean_tre_mm": 24.007,
+      "median_tre_mm": 24.679,
+      "mean_dsc": 0.354,
+      "mean_hd95_mm": 26.171,
+      "mean_time_s": 0.973,
+      "success_rate_pct": 0.0
+    },
+    "cps_gradient": {
+      "mean_tre_mm": 22.942,
+      "median_tre_mm": 24.794,
+      "mean_dsc": 0.376,
+      "mean_hd95_mm": 25.162,
+      "mean_time_s": 0.907,
+      "success_rate_pct": 11.1
+    }
+  },
+  "cases": [
+    {
+      "patient_id": "001",
+      "patient_num": 1,
+      "slice": 10,
+      "json_file": "p001_s10_ventriculos.json",
+      "fixed_image": "p001_s10_fixed_ct.png",
+      "moving_image": "p001_s10_moving_mr_initial.png",
+      "tre_vent_cps": 2.469,
+      "tre_vent_mattes": 1.194,
+      "tre_vent_grad": 1.698
+    },
+    {
+      "patient_id": "002",
+      "patient_num": 2,
+      "slice": 10,
+      "json_file": "p002_s10_ventriculos.json",
+      "fixed_image": "p002_s10_fixed_ct.png",
+      "moving_image": "p002_s10_moving_mr_initial.png",
+      "tre_vent_cps": 57.505,
+      "tre_vent_mattes": 49.407,
+      "tre_vent_grad": 55.652
+    },
+    {
+      "patient_id": "005",
+      "patient_num": 5,
+      "slice": 14,
+      "json_file": "p005_s14_ventriculos.json",
+      "fixed_image": "p005_s14_fixed_ct.png",
+      "moving_image": "p005_s14_moving_mr_initial.png",
+      "tre_vent_cps": 25.35,
+      "tre_vent_mattes": 24.834,
+      "tre_vent_grad": 24.794
+    },
+    {
+      "patient_id": "006",
+      "patient_num": 6,
+      "slice": 14,
+      "json_file": "p006_s14_ventriculos.json",
+      "fixed_image": "p006_s14_fixed_ct.png",
+      "moving_image": "p006_s14_moving_mr_initial.png",
+      "tre_vent_cps": 32.474,
+      "tre_vent_mattes": 32.968,
+      "tre_vent_grad": 34.72
+    },
+    {
+      "patient_id": "007",
+      "patient_num": 7,
+      "slice": 12,
+      "json_file": "p007_s12_ventriculos.json",
+      "fixed_image": "p007_s12_fixed_ct.png",
+      "moving_image": "p007_s12_moving_mr_initial.png",
+      "tre_vent_cps": 51.771,
+      "tre_vent_mattes": 50.576,
+      "tre_vent_grad": 50.882
+    },
+    {
+      "patient_id": "101",
+      "patient_num": 101,
+      "slice": 22,
+      "json_file": "p101_s22_ventriculos.json",
+      "fixed_image": "p101_s22_fixed_ct.png",
+      "moving_image": "p101_s22_moving_mr_initial.png",
+      "tre_vent_cps": 4.931,
+      "tre_vent_mattes": 3.656,
+      "tre_vent_grad": 4.821
+    },
+    {
+      "patient_id": "102",
+      "patient_num": 102,
+      "slice": 24,
+      "json_file": "p102_s24_ventriculos.json",
+      "fixed_image": "p102_s24_fixed_ct.png",
+      "moving_image": "p102_s24_moving_mr_initial.png",
+      "tre_vent_cps": 3.129,
+      "tre_vent_mattes": 3.502,
+      "tre_vent_grad": 3.693
+    },
+    {
+      "patient_id": "103",
+      "patient_num": 103,
+      "slice": 28,
+      "json_file": "p103_s28_ventriculos.json",
+      "fixed_image": "p103_s28_fixed_ct.png",
+      "moving_image": "p103_s28_moving_mr_initial.png",
+      "tre_vent_cps": 27.958,
+      "tre_vent_mattes": 29.492,
+      "tre_vent_grad": 26.72
+    },
+    {
+      "patient_id": "104",
+      "patient_num": 104,
+      "slice": 23,
+      "json_file": "p104_s23_ventriculos.json",
+      "fixed_image": "p104_s23_fixed_ct.png",
+      "moving_image": "p104_s23_moving_mr_initial.png",
+      "tre_vent_cps": 3.519,
+      "tre_vent_mattes": 3.32,
+      "tre_vent_grad": 3.496
+    }
+  ]
+}
