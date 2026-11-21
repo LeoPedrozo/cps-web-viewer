@@ -259,6 +259,26 @@ const DataService = (() => {
         fallback[String(pid)] = pCalota;
       });
       return fallback;
+    },
+
+    async getBsplineDeformableSummary() {
+      const data = await fetchJSON("data/bspline_deformable/cohort_summary.json");
+      if (data) return data;
+      const dataMeta = await fetchJSON("data/bspline_deformable/metadata.json");
+      if (dataMeta) return dataMeta;
+      return {
+        name: "Experimento 5: Registro Deformable B-Spline (Brain Shift y CPS)",
+        description: "Evaluación biofísica de registro deformable no rígido bimodal (CT/RM-PD) acoplando CPS y B-Splines cúbicas ante brain shift elástico intraoperatorio (5-12 mm) y desalineaciones de 20°, 30° y 45°.",
+        patients: [1, 2, 5, 6, 7, 101, 102, 103, 104],
+        angles: [20, 30, 45],
+        cohort_metrics: []
+      };
+    },
+
+    async getBsplineDeformablePatients() {
+      const data = await fetchJSON("data/bspline_deformable/patients_data.json");
+      if (data) return data;
+      return {};
     }
   };
 })();

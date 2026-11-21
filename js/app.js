@@ -29,6 +29,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     showPoints: true,
     showVectors: true,
     showMasks: true,
+    showGrid: true,
+    showQuiver: true,
     activeTab: "comparativa",
     selectedLandmark: null
   };
@@ -41,6 +43,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   let dataGrid = null;
   let dataVentDirSummary = null;
   let dataVentDirPatients = null;
+  let dataBsplineSummary = null;
+  let dataBsplinePatients = null;
 
   // 4. Elementos de la UI
   const ui = {
@@ -71,12 +75,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     togglePointsLabel: document.getElementById("toggle-points-label"),
     toggleVectors: document.getElementById("toggle-vectors"),
     toggleMasks: document.getElementById("toggle-masks"),
+    toggleGridContainer: document.getElementById("toggle-grid-container"),
+    toggleGrid: document.getElementById("toggle-grid"),
+    toggleQuiverContainer: document.getElementById("toggle-quiver-container"),
+    toggleQuiver: document.getElementById("toggle-quiver"),
 
     // Métricas en vivo
     treBadgeValue: document.getElementById("metric-tre-value"),
     treBadgeContainer: document.getElementById("metric-tre-badge"),
     dscBadgeValue: document.getElementById("metric-dsc-value"),
     cpuBadgeValue: document.getElementById("metric-cpu-value"),
+    metricJacobianBadge: document.getElementById("metric-jacobian-badge"),
+    metricJacobianValue: document.getElementById("metric-jacobian-value"),
     statusBadge: document.getElementById("metric-status-badge"),
     mouseCoordsTracker: document.getElementById("mouse-coords-tracker"),
 
@@ -90,11 +100,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     auditDisplacement: document.getElementById("audit-displacement"),
     auditTreValue: document.getElementById("audit-tre-value"),
     auditTrePill: document.getElementById("audit-tre-pill"),
+    auditJacobianContainer: document.getElementById("audit-jacobian-container"),
+    auditMinDetJ: document.getElementById("audit-min-det-j"),
+    auditStdDetJ: document.getElementById("audit-std-det-j"),
+    auditDiffeoBadge: document.getElementById("audit-diffeo-badge"),
 
     // Leyendas y Headers Dinámicos
     floatingLegend: document.getElementById("canvas-floating-legend"),
     tabLandmarksHeader: document.getElementById("tab-landmarks-header"),
     tabLandmarksCount: document.getElementById("tab-landmarks-count"),
+    tabAnalysisHeader: document.getElementById("tab-analysis-header"),
 
     // Paneles inferiores
     tabs: document.querySelectorAll(".tab-btn"),
@@ -113,14 +128,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 5. Carga Inicial de Datasets Científicos
   showAppLoading(true);
   try {
-    const [cSummary, cPatients, vSummary, vPatients, gExp, vdSummary, vdPatients] = await Promise.all([
+    const [cSummary, cPatients, vSummary, vPatients, gExp, vdSummary, vdPatients, bSummary, bPatients] = await Promise.all([
       DataService.getCalotaSummary(),
       DataService.getCalotaPatients(),
       DataService.getVentriculosSummary(),
       DataService.getVentriculosPatients(),
       DataService.getGridExperiments(),
       DataService.getVentriculosDirectoSummary(),
-      DataService.getVentriculosDirectoPatients()
+      DataService.getVentriculosDirectoPatients(),
+      DataService.getBsplineDeformableSummary(),
+      DataService.getBsplineDeformablePatients()
     ]);
 
     dataCalotaSummary = cSummary;
@@ -130,6 +147,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     dataGrid = gExp;
     dataVentDirSummary = vdSummary;
     dataVentDirPatients = vdPatients;
+    dataBsplineSummary = bSummary;
+    dataBsplinePatients = bPatients;
   } catch (err) {
     console.error("Error cargando datasets:", err);
   } finally {
@@ -232,6 +251,30 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       const validVentIds = [1, 2, 5, 6, 7, 101, 102, 103, 104];
       if (!validVentIds.includes(state.patientId)) {
+        state.patientId = 1;
+        ui.patientSelect.value = "1";
+      }
+    } else if (state.experiment === "bspline_deformable") {
+      const bsplineOptions = [
+        { id: 1, label: "Paciente 001 (Slice 10 - Brain Shift & B-Spline)" },
+        { id: 2, label: "Paciente 002 (Slice 10 - Brain Shift & B-Spline)" },
+        { id: 5, label: "Paciente 005 (Slice 14 - Brain Shift & B-Spline)" },
+        { id: 6, label: "Paciente 006 (Slice 14 - Brain Shift & B-Spline)" },
+        { id: 7, label: "Paciente 007 (Slice 12 - Brain Shift & B-Spline)" },
+        { id: 101, label: "Paciente 101 (Slice 22 - Brain Shift & B-Spline)" },
+        { id: 102, label: "Paciente 102 (Slice 24 - Brain Shift & B-Spline)" },
+        { id: 103, label: "Paciente 103 (Slice 28 - Brain Shift & B-Spline)" },
+        { id: 104, label: "Paciente 104 (Slice 23 - Brain Shift & B-Spline)" }
+      ];
+      bsplineOptions.forEach(opt => {
+        const el = document.createElement("option");
+        el.value = opt.id;
+        el.textContent = opt.label;
+        if (opt.id === state.patientId) el.selected = true;
+        ui.patientSelect.appendChild(el);
+      });
+      const validIds = [1, 2, 5, 6, 7, 101, 102, 103, 104];
+      if (!validIds.includes(state.patientId)) {
         state.patientId = 1;
         ui.patientSelect.value = "1";
       }
@@ -434,12 +477,76 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         updateMetricsVentriclesDirecto(mData);
       }
+    } else if (state.experiment === "bspline_deformable") {
+      ui.patientContainer.classList.remove("hidden");
+      ui.sliceContainer.classList.remove("hidden");
+      ui.angleContainer.classList.remove("hidden");
+
+      ui.anglePills.forEach(pill => {
+        const a = pill.dataset.angle;
+        if (["20", "30", "45"].includes(a)) {
+          pill.classList.remove("hidden");
+        } else {
+          pill.classList.add("hidden");
+        }
+        pill.classList.toggle("active", parseInt(a, 10) === state.angle);
+      });
+      if (![20, 30, 45].includes(state.angle)) {
+        state.angle = 30;
+        ui.anglePills.forEach(p => p.classList.toggle("active", p.dataset.angle === "30"));
+      }
+
+      if (ui.togglePointsLabel) ui.togglePointsLabel.textContent = "Mostrar Landmarks Ventriculares (N=64)";
+      if (ui.tabLandmarksHeader) ui.tabLandmarksHeader.textContent = "Validación Anatómica Deformable (TRE N=64)";
+      if (ui.tabLandmarksCount) ui.tabLandmarksCount.textContent = "64 correspondencias ventriculares homólogas bajo Brain Shift tisular";
+      if (ui.auditRegionBadge) ui.auditRegionBadge.textContent = "Ventrículo Cerebral (Brain Shift & B-Spline)";
+      if (ui.tabAnalysisHeader) ui.tabAnalysisHeader.textContent = "Auditoría Biomecánica y Jacobiano det(J)";
+      if (ui.floatingLegend) {
+        ui.floatingLegend.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500 inline-block"></span> Calota (Fase 1 CPS N=128)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Ventrículos Fijos (CT)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Ventrículos Registrados (RM)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span> Malla Deformable B-Spline</span>
+        `;
+      }
+
+      const bData = dataBsplinePatients ? dataBsplinePatients[String(state.patientId)] : null;
+      if (bData) {
+        state.slice = bData.slice;
+        if (ui.sliceSlider) ui.sliceSlider.value = state.slice;
+        if (ui.sliceBadge) ui.sliceBadge.textContent = `Corte ${state.slice}`;
+
+        const angleKey = String(state.angle || 30);
+        const bAngleData = (bData.by_angle && bData.by_angle[angleKey]) ? bData.by_angle[angleKey] : bData;
+        const mKey = (state.method === "mi_directo") ? "bspline_directo" : state.method;
+        const mData = (bAngleData && bAngleData.methods) ? (bAngleData.methods[mKey] || bAngleData.methods[state.method]) : null;
+
+        const filters = (mData && mData.filters) ? mData.filters : {
+          ct: bData.fixed_image,
+          mr: bData.moving_image,
+          overlay: bData.fixed_image
+        };
+
+        await viewer.setFilters(filters);
+        await viewer.setFilter(state.filter);
+
+        cpsRenderer.showDeformedGrid = state.showGrid;
+        cpsRenderer.showQuiver = state.showQuiver;
+        const activePatientData = Object.assign({}, bData, {
+          methods: bAngleData.methods,
+          fixed_image: bAngleData.fixed_image,
+          moving_image: bAngleData.moving_image
+        });
+        cpsRenderer.setData(activePatientData, mKey, false);
+
+        updateMetricsBspline(mData);
+      }
     }
 
     // Actualizar tablas y tabs
     renderComparativeTable();
     renderLandmarksTable();
-    if (state.experiment === "grid_sintetico") {
+    if (state.experiment === "grid_sintetico" || state.experiment === "bspline_deformable") {
       renderGridAnalysis();
     }
   }
@@ -448,6 +555,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (ui.checkerContainer) ui.checkerContainer.classList.add("hidden");
     if (ui.alphaContainer) ui.alphaContainer.classList.toggle("hidden", state.filter !== "alpha_blend");
     if (ui.curtainContainer) ui.curtainContainer.classList.toggle("hidden", state.filter !== "split_curtain");
+
+    const isBspline = state.experiment === "bspline_deformable";
+    if (ui.toggleGridContainer) ui.toggleGridContainer.classList.toggle("hidden", !isBspline);
+    if (ui.toggleQuiverContainer) ui.toggleQuiverContainer.classList.toggle("hidden", !isBspline);
+    if (ui.metricJacobianBadge) ui.metricJacobianBadge.classList.toggle("hidden", !isBspline);
+
+    if (state.experiment === "grid_sintetico") {
+      ui.anglePills.forEach(pill => {
+        const a = pill.dataset.angle;
+        pill.classList.toggle("hidden", a === "20");
+        pill.classList.toggle("active", parseInt(a, 10) === state.angle);
+      });
+    }
   }
 
   function updateMetrics(mData) {
@@ -540,6 +660,35 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  function updateMetricsBspline(mData) {
+    if (!mData) return;
+    const tre = mData.tre_vent_mm !== undefined ? mData.tre_vent_mm : (mData.mean_tre_mm || 0);
+    const dsc = mData.dsc_vent !== undefined ? mData.dsc_vent : (mData.dsc || 0);
+    const cpu = mData.tiempo_s !== undefined ? mData.tiempo_s : (mData.cpu_time_s || 0);
+    const success = mData.exito_vent !== undefined ? mData.exito_vent : mData.success;
+    const minJ = mData.min_det_j !== undefined ? mData.min_det_j : 1.0;
+    const stdJ = mData.std_det_j !== undefined ? mData.std_det_j : 0.0;
+    const isDiff = mData.diffeomorphic !== undefined ? mData.diffeomorphic : (minJ > 0.0);
+
+    ui.treBadgeValue.textContent = `${tre.toFixed(2)} mm`;
+    ui.treBadgeContainer.className = "metric-badge " + (tre < 2.0 ? "badge-success" : (tre < 3.0 ? "badge-warning" : "badge-danger"));
+    ui.dscBadgeValue.textContent = `${(dsc * 100).toFixed(1)}%`;
+    ui.cpuBadgeValue.textContent = `${cpu.toFixed(3)} s`;
+
+    if (ui.metricJacobianValue && ui.metricJacobianBadge) {
+      ui.metricJacobianValue.textContent = `${minJ.toFixed(3)} / ${stdJ.toFixed(2)}`;
+      ui.metricJacobianBadge.className = "metric-badge " + (isDiff ? "badge-success" : "badge-danger");
+    }
+
+    if (success) {
+      ui.statusBadge.innerHTML = `<span class="pulse-indicator"></span><span class="text-emerald-700 font-semibold">ÉXITO BRAIN SHIFT (&lt;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 shadow-sm";
+    } else {
+      ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-700 font-semibold">COLAPSO O DESVIACIÓN (&ge;2mm)</span>`;
+      ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-50 border border-red-200 text-red-800 shadow-sm";
+    }
+  }
+
   function renderAuditCard(details) {
     if (!details) {
       ui.auditCard.classList.add("hidden");
@@ -561,8 +710,37 @@ document.addEventListener("DOMContentLoaded", async () => {
         scenarioContainer.classList.remove("hidden");
         scenarioDesc.textContent = "Registro Directo sobre Ventrículos (Craniectomía / Cropped FOV / Cavidades Internas) — Invarianza geométrica de firma CPS en cavidades cóncavas sin calota ósea.";
       }
+    } else if (state.experiment === "bspline_deformable") {
+      if (scenarioContainer && scenarioDesc) {
+        scenarioContainer.classList.remove("hidden");
+        scenarioDesc.textContent = "Registro Deformable B-Spline (Brain Shift y CPS) — Modelo de deformación cúbica libre multirresolución acoplada a CPS ante brain shift tisular elástico (5-12 mm).";
+      }
     } else if (scenarioContainer) {
       scenarioContainer.classList.add("hidden");
+    }
+
+    // Auditoría de Jacobiano para Experimento 5
+    if (ui.auditJacobianContainer) {
+      if (state.experiment === "bspline_deformable" && cpsRenderer.jacobianSummary) {
+        ui.auditJacobianContainer.classList.remove("hidden");
+        const minJ = cpsRenderer.jacobianSummary.min_det !== undefined ? cpsRenderer.jacobianSummary.min_det : 1.0;
+        const stdJ = cpsRenderer.jacobianSummary.std_det !== undefined ? cpsRenderer.jacobianSummary.std_det : 0.0;
+        const isDiff = cpsRenderer.jacobianSummary.is_diffeomorphic;
+
+        if (ui.auditMinDetJ) ui.auditMinDetJ.textContent = minJ.toFixed(3);
+        if (ui.auditStdDetJ) ui.auditStdDetJ.textContent = stdJ.toFixed(3);
+        if (ui.auditDiffeoBadge) {
+          if (isDiff) {
+            ui.auditDiffeoBadge.textContent = "Difeomórfico (det(J) > 0)";
+            ui.auditDiffeoBadge.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300";
+          } else {
+            ui.auditDiffeoBadge.textContent = "Plegamiento Tisular (det(J) ≤ 0)";
+            ui.auditDiffeoBadge.className = "text-[10px] font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-300";
+          }
+        }
+      } else {
+        ui.auditJacobianContainer.classList.add("hidden");
+      }
     }
 
     if (details.isSuccess) {
@@ -734,6 +912,58 @@ document.addEventListener("DOMContentLoaded", async () => {
         `;
         tbody.appendChild(tr);
       });
+    } else if (state.experiment === "bspline_deformable" && dataBsplinePatients) {
+      const bData = dataBsplinePatients[String(state.patientId)];
+      if (!bData) return;
+      const angleKey = String(state.angle || 30);
+      const bAngleData = (bData.by_angle && bData.by_angle[angleKey]) ? bData.by_angle[angleKey] : bData;
+      if (!bAngleData || !bAngleData.methods) return;
+
+      const bsplineMethodOrder = ["sin_registro", "bspline_directo", "cps_aislado", "cps_mattes", "cps_ants", "cps_gradient"];
+      const bsplineDisplayLabels = {
+        sin_registro: "Línea Base (Sin Registro + Brain Shift)",
+        bspline_directo: "BSpline Directo (sin CPS / Colapso)",
+        cps_aislado: "CPS Aislado (Fase 1 Calota)",
+        cps_mattes: "CPS + BSpline Mattes MI (Híbrido)",
+        cps_ants: "CPS + BSpline ANTs CC (Híbrido)",
+        cps_gradient: "CPS + BSpline Gradiente CC (Híbrido)"
+      };
+
+      bsplineMethodOrder.forEach((mKey) => {
+        const mVal = bAngleData.methods[mKey];
+        if (!mVal) return;
+        const isCurrent = (mKey === state.method) || (mKey === "bspline_directo" && state.method === "mi_directo");
+        const tr = document.createElement("tr");
+        tr.className = `border-b border-slate-200 audit-table-row ${isCurrent ? "selected" : ""}`;
+        tr.onclick = () => {
+          state.method = (mKey === "bspline_directo") ? "mi_directo" : mKey;
+          ui.methodSelect.value = state.method;
+          updateActiveView();
+        };
+
+        const tre = mVal.tre_vent_mm !== undefined ? mVal.tre_vent_mm : (mVal.mean_tre_mm || 0);
+        const dsc = ((mVal.dsc_vent !== undefined ? mVal.dsc_vent : mVal.dsc) * 100).toFixed(1);
+        const cpu = (mVal.tiempo_s !== undefined ? mVal.tiempo_s : mVal.cpu_time_s).toFixed(3);
+        const success = mVal.exito_vent !== undefined ? mVal.exito_vent : mVal.success;
+        const minJ = mVal.min_det_j !== undefined ? mVal.min_det_j : 1.0;
+        const isDiff = mVal.diffeomorphic !== undefined ? mVal.diffeomorphic : (minJ > 0.0);
+
+        const statusPill = success
+          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Aprobado</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-medium">${isDiff ? 'Fallido' : 'Plegamiento'}</span>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 flex items-center gap-2">
+            ${isCurrent ? '<span class="w-2 h-2 rounded-full bg-blue-600"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-300"></span>'}
+            <span class="${isCurrent ? "font-semibold text-blue-900" : "text-slate-800"}">${bsplineDisplayLabels[mKey] || mVal.method_name || mKey}</span>
+          </td>
+          <td class="py-2.5 px-3 font-mono text-right ${tre < 2.0 ? "text-emerald-700 font-semibold" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-700">${dsc}%</td>
+          <td class="py-2.5 px-3 font-mono text-right text-slate-500">${cpu}s</td>
+          <td class="py-2.5 px-3 text-center">${statusPill}</td>
+        `;
+        tbody.appendChild(tr);
+      });
     }
   }
 
@@ -781,7 +1011,55 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function renderGridAnalysis() {
-    if (!ui.gridAnalysisContainer || !dataGrid || !dataGrid.by_angle) return;
+    if (!ui.gridAnalysisContainer) return;
+
+    if (state.experiment === "bspline_deformable") {
+      const bData = dataBsplinePatients ? dataBsplinePatients[String(state.patientId)] : null;
+      if (!bData) return;
+      const angleKey = String(state.angle || 30);
+      const bAngleData = (bData.by_angle && bData.by_angle[angleKey]) ? bData.by_angle[angleKey] : bData;
+      if (!bAngleData || !bAngleData.methods) return;
+
+      const mKey = (state.method === "mi_directo") ? "bspline_directo" : state.method;
+      const m = bAngleData.methods[mKey] || bAngleData.methods[state.method];
+      if (!m) return;
+
+      const minJ = m.min_det_j !== undefined ? m.min_det_j : 1.0;
+      const stdJ = m.std_det_j !== undefined ? m.std_det_j : 0.0;
+      const isDiff = m.diffeomorphic !== undefined ? m.diffeomorphic : (minJ > 0.0);
+      const tre = m.tre_vent_mm !== undefined ? m.tre_vent_mm : (m.mean_tre_mm || 0);
+
+      ui.gridAnalysisContainer.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 p-2">
+          <div class="bg-white border border-slate-200 p-3 rounded-xl shadow-sm">
+            <div class="text-[11px] text-slate-500 uppercase font-semibold tracking-wider">Mínimo det(J(x))</div>
+            <div class="text-xl font-bold font-mono mt-1 ${isDiff ? "text-emerald-700" : "text-red-700"}">${minJ.toFixed(3)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${isDiff ? "Compresión admisible (>0)" : "Plegamiento tisular (≤0)"}</div>
+          </div>
+          <div class="bg-white border border-slate-200 p-3 rounded-xl shadow-sm">
+            <div class="text-[11px] text-slate-500 uppercase font-semibold tracking-wider">Desv. Est. σ(det(J))</div>
+            <div class="text-xl font-bold font-mono mt-1 text-indigo-700">${stdJ.toFixed(3)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Regularidad del campo deformable.</div>
+          </div>
+          <div class="bg-white border border-slate-200 p-3 rounded-xl shadow-sm">
+            <div class="text-[11px] text-slate-500 uppercase font-semibold tracking-wider">Estado Difeomórfico</div>
+            <div class="text-base font-bold mt-1.5 ${isDiff ? "text-emerald-700" : "text-red-700"} flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full ${isDiff ? "bg-emerald-500" : "bg-red-500"} inline-block"></span>
+              ${isDiff ? "100% Difeomórfico" : "Singularidad Topológica"}
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Topología cerebral preservada.</div>
+          </div>
+          <div class="bg-white border border-slate-200 p-3 rounded-xl shadow-sm">
+            <div class="text-[11px] text-slate-500 uppercase font-semibold tracking-wider">TRE en Ventrículos</div>
+            <div class="text-xl font-bold font-mono mt-1 ${tre < 2.0 ? "text-emerald-700" : (tre < 3.0 ? "text-amber-700" : "text-red-700")}">${tre.toFixed(2)} mm</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Error residual bajo rotación ${state.angle}°.</div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (!dataGrid || !dataGrid.by_angle) return;
     const angleKey = String(state.angle);
     const angleData = dataGrid.by_angle[angleKey];
     if (!angleData || !angleData.methods) return;
@@ -913,6 +1191,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     cpsRenderer.showMasks = state.showMasks;
     viewer.render();
   });
+
+  if (ui.toggleGrid) {
+    ui.toggleGrid.addEventListener("change", (e) => {
+      state.showGrid = e.target.checked;
+      cpsRenderer.showDeformedGrid = state.showGrid;
+      viewer.render();
+    });
+  }
+
+  if (ui.toggleQuiver) {
+    ui.toggleQuiver.addEventListener("change", (e) => {
+      state.showQuiver = e.target.checked;
+      cpsRenderer.showQuiver = state.showQuiver;
+      viewer.render();
+    });
+  }
 
   ui.auditCardClose.addEventListener("click", () => {
     cpsRenderer.selectedIndex = null;

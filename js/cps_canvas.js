@@ -25,6 +25,13 @@ class CPSCanvasRenderer {
     this.showPoints = true;
     this.showVectors = true;
     this.showMasks = true;
+    this.showDeformedGrid = true;
+    this.showQuiver = true;
+
+    // Datos deformables B-Spline (Experimento 5)
+    this.deformedGrid = null;
+    this.quiverData = null;
+    this.jacobianSummary = null;
 
     // Estado interactivo
     this.hoveredIndex = null;
@@ -49,6 +56,9 @@ class CPSCanvasRenderer {
     this.movingSkull = null;
     this.fixedVentricles = null;
     this.movingVentricles = null;
+    this.deformedGrid = null;
+    this.quiverData = null;
+    this.jacobianSummary = null;
 
     if (isSynthetic && gridData) {
       this.gridBase = gridData.base_grid;
@@ -75,6 +85,9 @@ class CPSCanvasRenderer {
         this.treLandmarks = mData.tre_landmarks || [];
         this.dxLandmarks = mData.dx_landmarks || [];
         this.dyLandmarks = mData.dy_landmarks || [];
+        this.deformedGrid = mData.deformed_grid || null;
+        this.quiverData = mData.quiver || null;
+        this.jacobianSummary = mData.jacobian_summary || null;
       } else {
         this.movingPoints = this.fixedPoints;
         this.movingSkull = this.fixedSkull;
@@ -193,6 +206,8 @@ class CPSCanvasRenderer {
       region = this.gridBase.skull_indices.includes(i) ? "Calota Ósea" : "Parénquima";
     } else if (this.structure === "ventriculos_directo") {
       region = "Ventrículo Lateral (Registro Directo en Cavidades / Sin Calota)";
+    } else if (this.structure === "bspline_deformable") {
+      region = "Ventrículo Cerebral (Brain Shift & Registro Deformable B-Spline)";
     } else if (this.structure === "ventriculos_synthseg") {
       region = "Ventrículo Lateral (SynthSeg)";
     }
@@ -221,6 +236,16 @@ class CPSCanvasRenderer {
 
   draw(ctx, scale) {
     if (!this.fixedPoints || !this.fixedPoints.length) return;
+
+    // 0. Si estamos en Registro Deformable B-Spline (Experimento 5), renderizar Malla Deformada y Quiver
+    if (this.structure === "bspline_deformable") {
+      if (this.showDeformedGrid && this.deformedGrid && this.deformedGrid.length) {
+        this.drawDeformedGrid(ctx, scale);
+      }
+      if (this.showQuiver && this.quiverData && this.quiverData.x && this.quiverData.x.length) {
+        this.drawQuiverField(ctx, scale);
+      }
+    }
 
     const isGrid = this.isSyntheticGrid;
 
@@ -362,6 +387,68 @@ class CPSCanvasRenderer {
     }
   }
 
+  drawDeformedGrid(ctx, scale) {
+    if (!this.deformedGrid || !this.deformedGrid.length) return;
+    ctx.save();
+    // Renderizado de la cuadrícula deformada en Cyan / Sky Blue
+    ctx.strokeStyle = "rgba(14, 165, 233, 0.75)";
+    ctx.lineWidth = 1.0 / scale;
+    ctx.beginPath();
+    for (let s = 0; s < this.deformedGrid.length; s++) {
+      const seg = this.deformedGrid[s];
+      if (!seg || seg.length < 2) continue;
+      ctx.moveTo(seg[0][0], seg[0][1]);
+      for (let i = 1; i < seg.length; i++) {
+        ctx.lineTo(seg[i][0], seg[i][1]);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawQuiverField(ctx, scale) {
+    if (!this.quiverData || !this.quiverData.x || !this.quiverData.x.length) return;
+    const { x, y, u, v } = this.quiverData;
+    ctx.save();
+    // Vectores de desplazamiento u(x), v(x) en color coral/violeta con cabezas de flecha
+    ctx.strokeStyle = "rgba(244, 63, 94, 0.85)";
+    ctx.fillStyle = "rgba(244, 63, 94, 0.85)";
+    ctx.lineWidth = 1.2 / scale;
+    const headLen = 4.0 / scale;
+
+    for (let i = 0; i < x.length; i++) {
+      const x0 = x[i];
+      const y0 = y[i];
+      const dx = u[i];
+      const dy = v[i];
+      const mag = Math.hypot(dx, dy);
+      if (mag < 0.2) continue;
+
+      const x1 = x0 + dx * 1.5;
+      const y1 = y0 + dy * 1.5;
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      const angle = Math.atan2(y1 - y0, x1 - x0);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(
+        x1 - headLen * Math.cos(angle - Math.PI / 6),
+        y1 - headLen * Math.sin(angle - Math.PI / 6)
+      );
+      ctx.lineTo(
+        x1 - headLen * Math.cos(angle + Math.PI / 6),
+        y1 - headLen * Math.sin(angle + Math.PI / 6)
+      );
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawSyntheticGridMesh(ctx, scale) {
     // 1. Círculos guía anatómicos de calota y parénquima
     ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
@@ -446,7 +533,7 @@ class CPSCanvasRenderer {
     const rFixed = 3.2 / scale;
     const rMoving = 2.6 / scale;
     const isGrid = this.isSyntheticGrid && this.gridBase;
-    const isVent = this.structure === "ventriculos_synthseg";
+    const isVent = this.structure === "ventriculos_synthseg" || this.structure === "ventriculos_directo" || this.structure === "bspline_deformable";
 
     // 1. Puntos Fijos (Cyan #06b6d4 / Verde Parénquima en Grid o Ventrículos)
     for (let i = 0; i < N; i++) {

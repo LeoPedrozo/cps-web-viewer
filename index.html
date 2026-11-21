@@ -70,6 +70,7 @@
           <option value="ventriculos">🔬 Experimento 2: Estrategia 1 - Ventrículos (SynthSeg)</option>
           <option value="grid_sintetico">📐 Experimento 3: Estrategia 2 - Rejilla Sintética (GT)</option>
           <option value="ventriculos_directo">🔬 Experimento 4: Registro Directo Ventricular (CPS en Cavidades)</option>
+          <option value="bspline_deformable">🧬 Experimento 5: Registro Deformable B-Spline (Brain Shift y CPS)</option>
         </select>
       </div>
 
@@ -104,14 +105,15 @@
         <input type="range" id="slice-slider" min="0" max="30" value="12" class="w-full">
       </div>
 
-      <!-- Selector de Ángulo (Exclusivo para Experimento 3: Rejilla Sintética) -->
+      <!-- Selector de Ángulo (Exclusivo para Experimento 3 y Experimento 5) -->
       <div id="angle-control-container" class="space-y-2 hidden">
         <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-          <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-blue-600"></i> Ángulo de Deformación Sintética
+          <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-blue-600"></i> <span id="angle-control-label">Ángulo de Perturbación Angular</span>
         </label>
-        <div class="grid grid-cols-4 gap-1.5">
+        <div id="angle-pills-wrapper" class="grid grid-cols-4 gap-1.5">
           <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="0">0°</button>
           <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="15">15°</button>
+          <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="20">20°</button>
           <button type="button" class="angle-pill pill-btn active text-xs justify-center" data-angle="30">30°</button>
           <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="45">45°</button>
           <button type="button" class="angle-pill pill-btn text-xs justify-center" data-angle="60">60°</button>
@@ -206,6 +208,26 @@
               <span class="slider-switch"></span>
             </span>
           </label>
+
+          <label id="toggle-grid-container" class="flex items-center justify-between cursor-pointer hidden">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> <span id="toggle-grid-label">Malla Deformable B-Spline (Grid)</span>
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="toggle-grid" checked>
+              <span class="slider-switch"></span>
+            </span>
+          </label>
+
+          <label id="toggle-quiver-container" class="flex items-center justify-between cursor-pointer hidden">
+            <span class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span> <span id="toggle-quiver-label">Campo Quiver u(x), v(x)</span>
+            </span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="toggle-quiver" checked>
+              <span class="slider-switch"></span>
+            </span>
+          </label>
         </div>
       </div>
 
@@ -262,6 +284,12 @@
         <div class="metric-badge">
           <div class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Cómputo CPU</div>
           <div id="metric-cpu-value" class="text-xl font-bold font-mono text-slate-800 tracking-tight">0.550 s</div>
+        </div>
+
+        <!-- Jacobiano det(J) (Experimento 5) -->
+        <div id="metric-jacobian-badge" class="metric-badge hidden">
+          <div class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">Mín det(J) / σ(J)</div>
+          <div id="metric-jacobian-value" class="text-xl font-bold font-mono text-indigo-700 tracking-tight">0.842 / 0.12</div>
         </div>
 
         <!-- Estado de Éxito Clínico -->
@@ -326,6 +354,25 @@
               CLÍNICAMENTE APROBADO (&lt; 2.0 mm)
             </span>
           </div>
+
+          <!-- Auditoría Biomecánica y Jacobiano (Experimento 5) -->
+          <div id="audit-jacobian-container" class="pt-2 border-t border-slate-100 space-y-1.5 hidden">
+            <span class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block">Biomecánica y Jacobiano det(J):</span>
+            <div class="flex justify-between py-0.5">
+              <span class="text-slate-500">Mínimo det(J):</span>
+              <span id="audit-min-det-j" class="font-mono font-semibold text-slate-800">1.000</span>
+            </div>
+            <div class="flex justify-between py-0.5">
+              <span class="text-slate-500">Desv. Est. σ(det(J)):</span>
+              <span id="audit-std-det-j" class="font-mono text-slate-700">0.000</span>
+            </div>
+            <div class="flex justify-between items-center py-0.5">
+              <span class="text-slate-500">Estado Difeomórfico:</span>
+              <span id="audit-diffeo-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">
+                Difeomórfico
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -352,7 +399,7 @@
           <i data-lucide="target" class="w-3.5 h-3.5"></i> <span id="tab-landmarks-header">Auditoría de Landmarks CPS (N=128)</span>
         </button>
         <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors" data-target="tab-grid-analysis">
-          <i data-lucide="grid" class="w-3.5 h-3.5"></i> Descomposición Calota vs Parénquima
+          <i data-lucide="grid" class="w-3.5 h-3.5"></i> <span id="tab-analysis-header">Descomposición Calota vs Parénquima</span>
         </button>
         <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors" data-target="tab-teoria">
           <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Fundamento Matemático CPS
