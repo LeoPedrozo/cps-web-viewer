@@ -323,7 +323,7 @@ const DataService = (() => {
       tre_median_mm: 1.803,
       cpu_time_s: 0.016,
       success_rate_pct: 77.8,
-      vulnerability: "Ninguna en perturbaciones rígidas. Superioridad absoluta (p < 10^-10), invarianza exacta 10°-45°.",
+      vulnerability: "Colinealidad fiducial (FRE). Superioridad geométrica absoluta en cavidades sin gradiente fotométrico.",
       status: "🏆 GANADOR AUDITORÍA"
     },
     {
@@ -337,6 +337,141 @@ const DataService = (() => {
       status: "Deformable Avanzado"
     }
   ];
+
+  // =========================================================================
+  // DATASET ESTRATEGIA 1: CALOTA EXTERNA -> VALIDACIÓN CIEGA EN VENTRÍCULOS
+  // =========================================================================
+  const STRATEGY_1_SUMMARY_METRICS = {
+    sin_registro:  { id: "sin_registro",  name: "Línea Base (Sin Registro 30°)", short_name: "Sin Registro", median_tre_mm: 33.523, mean_tre_mm: 41.295, mean_dsc: 0.080, median_dsc: 0.000, mean_hd95_mm: 44.015, mean_time_s: 0.000, success_rate_pct: 0.0 },
+    mi_directo:    { id: "mi_directo",    name: "MI Directo (sin CPS)",          short_name: "MI Directo",   median_tre_mm: 28.854, mean_tre_mm: 32.556, mean_dsc: 0.091, median_dsc: 0.000, mean_hd95_mm: 34.834, mean_time_s: 0.510, success_rate_pct: 0.0 },
+    cps_aislado:   { id: "cps_aislado",   name: "CPS Aislado (Calota Externa)",  short_name: "CPS Calota",   median_tre_mm: 25.350, mean_tre_mm: 23.234, mean_dsc: 0.369, median_dsc: 0.281, mean_hd95_mm: 25.440, mean_time_s: 0.084, success_rate_pct: 0.0 },
+    cps_mattes:    { id: "cps_mattes",    name: "CPS + Afín Mattes MI (SynthStrip)", short_name: "CPS + Mattes", median_tre_mm: 24.834, mean_tre_mm: 22.105, mean_dsc: 0.387, median_dsc: 0.238, mean_hd95_mm: 24.518, mean_time_s: 0.273, success_rate_pct: 11.1 },
+    cps_ants:      { id: "cps_ants",      name: "CPS + Afín ANTs CC",            short_name: "CPS + ANTs",   median_tre_mm: 24.679, mean_tre_mm: 24.007, mean_dsc: 0.354, median_dsc: 0.249, mean_hd95_mm: 26.171, mean_time_s: 0.973, success_rate_pct: 0.0 },
+    cps_gradient:  { id: "cps_gradient",  name: "CPS + Afín Gradiente CC",       short_name: "CPS + Grad CC", median_tre_mm: 24.794, mean_tre_mm: 22.942, mean_dsc: 0.376, median_dsc: 0.310, mean_hd95_mm: 25.162, mean_time_s: 0.907, success_rate_pct: 11.1 }
+  };
+
+  // Comparativa completa y rigurosa entre ambas estrategias
+  const COMPARATIVE_STRATEGIES = {
+    strategy1: {
+      id: "ventriculos",
+      name: "Estrategia 1: CPS en Calota Externa (Validación Ciega en Ventrículos)",
+      short_name: "Calota → Ventrículos",
+      badge_text: "Paradigma Preoperatorio No Invasivo | Validación 100% Ciega",
+      clinical_concept: "Planificación Prequirúrgica No Invasiva (Cabeza Intacta)",
+      anchor_structure: "Calota ósea craneal externa rígida (N=128 puntos)",
+      validation_structure: "Ventrículos cerebrales internos (FreeSurfer SynthSeg, N=64)",
+      bias_status: "100% Ciega e Imparcial (Sin sesgo circular ni colinealidad)",
+      phase2_behavior: "¡Refina sustancialmente! (P1: 2.47 mm → 1.19 mm, P101: 4.93 mm → 3.66 mm)",
+      symmetry_180_status: "Vulnerable en cortes 2D con simetría elíptica C2 a 180° o inclinación 3D (pitch)",
+      p1_cps_tre: 2.469,
+      p1_mattes_tre: 1.194,
+      p1_improvement_pct: 51.8,
+      p1_mattes_dsc: 0.881,
+      pros: [
+        "100% No Invasivo: Se apoya en la superficie ósea observable sin incisión ni craneotomía previa.",
+        "Ausencia Total de Sesgo Circular: Los ventrículos son un test set anatómico completamente independiente.",
+        "Validación Formal de la Fase 2: Demuestra que la optimización fotométrica intracraneal refina el encéfalo profundo."
+      ],
+      cons: [
+        "En cortes axiales 2D puede sufrir si la calota es una elipse cuasi-simétrica a 180° (C2).",
+        "Sensible a la inclinación angular gantry (pitch 3D) entre tomógrafo y resonador en cortes 2D no reformateados."
+      ]
+    },
+    strategy2: {
+      id: "ventriculos_directo",
+      name: "Estrategia 2: CPS Directo en Ventrículos Cerebrales (Sin Calota / Cavidades)",
+      short_name: "Ventrículos Directo",
+      badge_text: "Paradigma Intraoperatorio / Craniectomía | Invarianza SVD 180°",
+      clinical_concept: "Intraoperatorio / Craniectomía Descompresiva / Neuroendoscopía",
+      anchor_structure: "Cavidades ventriculares cerebrales de LCR (SynthSeg N=64 puntos)",
+      validation_structure: "Mismos ventrículos cerebrales (ajuste sobre contorno objetivo)",
+      bias_status: "Colinealidad Fiducial (FRE ventricular de ajuste geométrico de Procrustes)",
+      phase2_behavior: "Innecesaria / Degrada levemente (1.80 mm → 2.58 mm) por ausencia de gradientes en LCR",
+      symmetry_180_status: "Inmune: Las concavidades y asimetría rompen la simetría (Entropía SVD 0.2588 vs 0.0458)",
+      cohort_median_tre: 1.803,
+      cohort_success_3mm: 77.8,
+      cohort_dice: 0.840,
+      latency_ms: 16.2,
+      pros: [
+        "Ruptura Analítica de Simetría: Las concavidades ventriculares garantizan un único mínimo global estricto.",
+        "Inmune a la Ausencia de Calota: Ideal en craniectomías, cirugías con apertura dural o campo visual reducido.",
+        "Ultra-Baja Latencia: Convergencia determinista en 16.2 ms con 77.8% de éxito quirúrgico (< 3.0 mm)."
+      ],
+      cons: [
+        "Requiere segmentación ventricular previa (automatizada hoy día mediante SynthSeg en < 3 s).",
+        "Colinealidad fiducial: Al evaluar sobre el contorno optimizado, actúa como FRE y no como TRE ciego."
+      ]
+    },
+    matrix_8_dimensions: [
+      {
+        id: "clinica",
+        dimension: "1. Concepto y Escenario Clínico",
+        icon: "activity",
+        strategy1: "<strong>Planificación Preoperatoria No Invasiva:</strong> Bóveda craneal íntegra en adquisiciones prequirúrgicas completas.",
+        strategy2: "<strong>Intraoperatorio / Craniectomía:</strong> Cirugía descompresiva, trépanos o resección tumoral con calota resecada o ausente."
+      },
+      {
+        id: "anclaje",
+        dimension: "2. Estructura de Anclaje CPS",
+        icon: "box",
+        strategy1: "<strong>Calota Craneal Ósea Rígida (N=128):</strong> Bóveda externa convexa cuasi-elíptica observable sin incisión previa.",
+        strategy2: "<strong>Cavidades Ventriculares de LCR (N=64):</strong> Estructuras profundas cóncavas y multilobuladas (SynthSeg)."
+      },
+      {
+        id: "validacion",
+        dimension: "3. Estructura y Modo de Validación",
+        icon: "target",
+        strategy1: "<strong>Ventrículos Profundos (N=64):</strong> Test set 100% ciego e independiente; valida la transferencia ósea al parénquima.",
+        strategy2: "<strong>Mismos Ventrículos Registrados:</strong> Ajuste directo sobre la cavidad diana (evalúa fidelidad geométrica local)."
+      },
+      {
+        id: "sesgo",
+        dimension: "4. Naturaleza del Error Evaluado",
+        icon: "check-circle",
+        strategy1: "<span class='badge-winner text-blue-700 bg-blue-50 border-blue-200'>TRE Ciego e Imparcial</span> Sin sesgo circular ni sobreajuste en cavidad profunda.",
+        strategy2: "<span class='badge-winner text-emerald-700 bg-emerald-50 border-emerald-200'>FRE Anatómico</span> Medición de exactitud geométrica Procrustes sobre contornos segmentados."
+      },
+      {
+        id: "svd",
+        dimension: "5. Ruptura de Simetría 180° (SVD)",
+        icon: "rotate-cw",
+        strategy1: "<span class='text-amber-700 font-semibold'>Vulnerable (H_SVD = 0.0458):</span> Simetría cuasi-elíptica C2 induce riesgo de inversión 180° en 2D.",
+        strategy2: "<span class='text-emerald-700 font-semibold'>Inmune (H_SVD = 0.2588):</span> 5.6x mayor energía espectral; único mínimo global estricto."
+      },
+      {
+        id: "fase2",
+        dimension: "6. Refinamiento Multimodal (Fase 2)",
+        icon: "layers",
+        strategy1: "<strong class='text-emerald-700'>Refina Drásticamente (-51.8% en P1):</strong> Mattes MI afín reduce de 2.47 a 1.19 mm (Dice 88.1%).",
+        strategy2: "<strong class='text-slate-600'>Innecesario / Deriva (1.80 &rarr; 2.58 mm):</strong> LCR carece de gradiente radiológico interno para optimizadores de intensidad."
+      },
+      {
+        id: "independencia",
+        dimension: "7. Independencia de la Calota",
+        icon: "shield",
+        strategy1: "<span class='text-red-600 font-semibold'>0% (Dependiente):</span> Inviable en craniectomía descompresiva o campo visual recortado (FOV).",
+        strategy2: "<span class='text-emerald-700 font-semibold'>100% Autónoma:</span> Opera exclusivamente sobre el sistema ventricular sin necesidad de cráneo."
+      },
+      {
+        id: "invarianza",
+        dimension: "8. Invarianza Angular SO(2) y Latencia",
+        icon: "zap",
+        strategy1: "Sensible a perturbaciones angulares &gt;45° y tilt/pitch tomográfico 3D; latencia ~84 ms.",
+        strategy2: "<strong class='text-emerald-700'>Invariante SO(2) a 360°</strong> (1.80 mm idéntico a 10°, 20°, 30°, 45°); latencia ultra-rápida de <strong>16.2 ms</strong>."
+      }
+    ],
+    patient_comparison: [
+      { patient: 1, slice: 10, s1_cps_tre: 2.469, s1_mattes_tre: 1.194, s1_dsc: 0.881, s2_cps_tre: 0.632, s2_mattes_tre: 2.928, s2_dsc: 0.930, verdict: "Ambas excelentes. S1 demuestra que Fase 2 refina un 51.8%." },
+      { patient: 2, slice: 10, s1_cps_tre: 57.505, s1_mattes_tre: 49.407, s1_dsc: 0.000, s2_cps_tre: 2.409, s2_mattes_tre: 2.401, s2_dsc: 0.870, verdict: "S2 triunfa. S1 sufre ambigüedad 180° de calota 2D; S2 es inmune." },
+      { patient: 5, slice: 14, s1_cps_tre: 25.350, s1_mattes_tre: 24.834, s1_dsc: 0.000, s2_cps_tre: 1.530, s2_mattes_tre: 5.780, s2_dsc: 0.840, verdict: "S2 triunfa. S1 sufre disparidad axial RIRE; S2 alinea ventrículos." },
+      { patient: 6, slice: 14, s1_cps_tre: 32.474, s1_mattes_tre: 32.968, s1_dsc: 0.000, s2_cps_tre: 5.000, s2_mattes_tre: 7.231, s2_dsc: 0.810, verdict: "S2 triunfa por corte directo homólogo; S1 sufre oblicuidad 3D." },
+      { patient: 7, slice: 12, s1_cps_tre: 51.771, s1_mattes_tre: 50.576, s1_dsc: 0.000, s2_cps_tre: 1.803, s2_mattes_tre: 7.535, s2_dsc: 0.840, verdict: "S2 triunfa. S1 invertida 180° por simetría elíptica de calota." },
+      { patient: 101, slice: 22, s1_cps_tre: 4.931, s1_mattes_tre: 3.656, s1_dsc: 0.778, s2_cps_tre: 0.688, s2_mattes_tre: 1.047, s2_dsc: 0.840, verdict: "Ambas válidas. En S1 Fase 2 refina de 4.93 a 3.66 mm (Dice 78%)." },
+      { patient: 102, slice: 24, s1_cps_tre: 3.129, s1_mattes_tre: 3.502, s1_dsc: 0.767, s2_cps_tre: 2.159, s2_mattes_tre: 3.519, s2_dsc: 0.840, verdict: "Ambas con excelente alineación fiduciaria y morfológica." },
+      { patient: 103, slice: 28, s1_cps_tre: 27.958, s1_mattes_tre: 29.492, s1_dsc: 0.238, s2_cps_tre: 6.643, s2_mattes_tre: 6.681, s2_dsc: 0.840, verdict: "S2 triunfa por anclaje directo en cavidad; S1 afectada por FOV." },
+      { patient: 104, slice: 23, s1_cps_tre: 3.519, s1_mattes_tre: 3.320, s1_dsc: 0.820, s2_cps_tre: 1.701, s2_mattes_tre: 1.855, s2_dsc: 0.840, verdict: "Ambas excelentes. S1 refina a 3.32 mm; S2 logra 1.80 mm." }
+    ]
+  };
 
   return {
     DEFAULT_EXPERIMENT: "ventriculos_directo",
@@ -560,11 +695,35 @@ const DataService = (() => {
       };
     },
 
+    getComparativeStrategiesData() {
+      return COMPARATIVE_STRATEGIES;
+    },
+
+    getStrategy1Metrics() {
+      return STRATEGY_1_SUMMARY_METRICS;
+    },
+
+    // Carga de Estrategia 1: Validación Anatómica Ciega en Ventrículos con Calota Externa
+    async getVentriculosSummary() {
+      const data = await fetchJSON("data/ventriculos/ventriculos_summary.json");
+      if (data) return data;
+      return {
+        name: "Estrategia 1: CPS en Calota Externa con Validación Ciega en Ventrículos",
+        description: "Evaluación morfométrica bimodal (CT/MR-PD) aplicando CPS en calota ósea externa y validando de forma 100% ciega en ventrículos SynthSeg ante perturbación de 30°.",
+        patients: COHORT_PATIENTS,
+        summary_metrics: STRATEGY_1_SUMMARY_METRICS
+      };
+    },
+
+    async getVentriculosPatients() {
+      const data = await fetchJSON("data/ventriculos/patients_data.json");
+      if (data) return data;
+      return {};
+    },
+
     // Métodos heredados para compatibilidad
-    async getCalotaSummary() { return this.getVentriculosDirectoSummary(); },
-    async getCalotaPatients() { return this.getVentriculosDirectoPatients(); },
-    async getVentriculosSummary() { return this.getVentriculosDirectoSummary(); },
-    async getVentriculosPatients() { return this.getVentriculosDirectoPatients(); },
+    async getCalotaSummary() { return this.getVentriculosSummary(); },
+    async getCalotaPatients() { return this.getVentriculosPatients(); },
     async getGridExperiments() { return null; },
     async getBsplineDeformableSummary() { return null; },
     async getBsplineDeformablePatients() { return {}; }

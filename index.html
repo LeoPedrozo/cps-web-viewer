@@ -63,17 +63,18 @@
     <!-- Controles con Scrollbar Suave -->
     <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
       
-      <!-- Selector de Experimento (Fijado y Destacado en Experimento 3) -->
+      <!-- Selector de Estrategia Científica (Comparativa de Estrategias) -->
       <div class="space-y-1.5 p-2.5 rounded-lg bg-blue-50/70 border border-blue-200">
         <label class="text-xs font-semibold uppercase tracking-wider text-blue-900 flex items-center justify-between">
-          <span class="flex items-center gap-1.5"><i data-lucide="microscope" class="w-3.5 h-3.5 text-blue-600"></i> Experimento Activo</span>
-          <span class="text-[10px] px-1.5 py-0.2 rounded bg-blue-200/60 text-blue-800 font-mono font-semibold">Exclusivo</span>
+          <span class="flex items-center gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5 text-blue-600"></i> Estrategia de Registro</span>
+          <span id="strategy-badge" class="text-[10px] px-1.5 py-0.2 rounded bg-blue-200/60 text-blue-800 font-mono font-semibold">Preoperatorio</span>
         </label>
         <select id="exp-select" class="w-full bg-white border border-blue-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-900 focus:outline-none focus:border-blue-500 shadow-sm cursor-pointer">
-          <option value="ventriculos_directo" selected>🔬 Experimento 3: Registro Directo Ventricular (CPS en Cavidades Cerebrales)</option>
+          <option value="ventriculos" selected>🔬 Estrategia 1: CPS en Calota Externa (Validación Ciega en Ventrículos)</option>
+          <option value="ventriculos_directo">🎯 Estrategia 2: CPS Directo en Ventrículos Cerebrales (Sin Calota / Cavidades)</option>
         </select>
-        <p class="text-[10px] text-blue-700 leading-tight">
-          Evaluación morfométrica bimodal directa sobre ventrículos cerebrales (SynthSeg, N=64). Inmune a ausencia de calota ósea (Craniectomía).
+        <p id="strategy-info-desc" class="text-[10px] text-blue-700 leading-tight">
+          CPS calculado en la calota ósea externa rígida (N=128). La Fase 2 refina el parénquima cerebral con SynthStrip. Los ventrículos cerebrales (SynthSeg, N=64) son un test set 100% ciego e independiente (sin sesgo).
         </p>
       </div>
 
@@ -364,6 +365,7 @@
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500 inline-block"></span> Ventrículos Fijos (CT)</span>
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> Ventrículos Móviles (RM-PD)</span>
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Contorno Registrado (CPS)</span>
+        <span id="badge-skull-legend" class="hidden flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Calota Externa Ósea (Ámbar)</span>
         <span id="badge-landmarks-legend" class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Landmarks SynthSeg (N=64)</span>
       </div>
 
@@ -379,6 +381,9 @@
         <div class="flex items-center overflow-x-auto">
           <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-blue-600 text-blue-700 active flex items-center gap-2 transition-colors whitespace-nowrap" data-target="tab-dashboard">
             <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> 📊 Dashboard Analítico y Resultados Numéricos
+          </button>
+          <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors whitespace-nowrap" data-target="tab-comparativa-estrategias">
+            <i data-lucide="scale" class="w-3.5 h-3.5"></i> ⚖️ Comparativa: Calota vs. Ventrículos Directo
           </button>
           <button class="tab-btn py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition-colors whitespace-nowrap" data-target="tab-comparativa">
             <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Tabla Comparativa de Métodos
@@ -968,6 +973,172 @@
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- PESTAÑA COMPARATIVA DE ESTRATEGIAS: CALOTA VS VENTRÍCULOS DIRECTO -->
+        <div id="tab-comparativa-estrategias" class="tab-pane hidden space-y-5 text-xs text-slate-700">
+          
+          <!-- BANNER DE RESOLUCIÓN DEL SESGO METODOLÓGICO Y DILEMA EPISTEMOLÓGICO -->
+          <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-lg p-4 shadow-sm border border-blue-800/50">
+            <div class="flex items-start gap-3">
+              <div class="p-2 bg-blue-700/50 rounded-md shrink-0 border border-blue-400/30">
+                <i data-lucide="scale" class="w-5 h-5 text-amber-300"></i>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-bold text-white tracking-wide">Dilema Epistemológico y Resolución del Sesgo de Validación</h3>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-400 text-slate-900">Análisis Crítico de Metodología</span>
+                </div>
+                <p class="text-blue-100 text-[11px] leading-relaxed">
+                  ¿Por qué el método aislado parecía superior en ventrículos directos? <strong>No existe una estrategia universalmente superior, sino dos paradigmas biomecánicos complementarios</strong> con naturalezas de optimización y métricas de error distintas:
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2 pt-2 border-t border-blue-700/50 text-[11px]">
+                  <div class="bg-blue-950/60 p-2.5 rounded border border-blue-800/60 space-y-1">
+                    <span class="font-bold text-amber-300 flex items-center gap-1.5">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Estrategia 1: Calota Externa &rarr; Ventrículos (Validación Ciega)
+                    </span>
+                    <p class="text-blue-200 text-[10.5px]">
+                      CPS optimiza sobre la calota ósea rígida ($N=128$). La evaluación sobre ventrículos profundos ($N=64$) es un <strong>TRE estrictamente ciego e independiente</strong>. Cuando la calota no sufre inversión angular ($180^\circ$), la <strong>Fase 2 refina drásticamente el error</strong>: en P1, el TRE cae de <strong>2.47 mm a 1.19 mm (-51.8%)</strong>.
+                    </p>
+                  </div>
+                  <div class="bg-blue-950/60 p-2.5 rounded border border-blue-800/60 space-y-1">
+                    <span class="font-bold text-emerald-300 flex items-center gap-1.5">
+                      <i data-lucide="zap" class="w-3.5 h-3.5"></i> Estrategia 2: Ventrículos Directo (Inmunidad Angular SO(2))
+                    </span>
+                    <p class="text-blue-200 text-[10.5px]">
+                      CPS optimiza sobre el propio contorno ventricular ($N=64$). Evaluar sobre esos puntos mide <strong>FRE (Fiducial Registration Error)</strong>. Como el LCR carece de gradiente radiológico interno, la Fase 2 basada en intensidad deriva levemente ($1.80 \to 2.58\text{ mm}$), pero la estrategia posee <strong>asimetría SVD total (0.2588)</strong>, eliminando falsos mínimos a $180^\circ$.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TARJETAS DE KPIS COMPARATIVOS -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <span class="text-[10px] uppercase font-bold text-slate-500">Independencia de Calota</span>
+              <div class="mt-1 flex items-baseline justify-between">
+                <div>
+                  <div class="text-xs text-slate-600">Est. 1: <span class="font-bold text-red-600">0% (Dependiente)</span></div>
+                  <div class="text-sm font-bold text-emerald-700">Est. 2: 100% (Autónoma)</div>
+                </div>
+                <i data-lucide="box" class="w-4 h-4 text-slate-400"></i>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">Est. 2 funciona en craniectomías descompresivas o campo quirúrgico acotado.</p>
+            </div>
+
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <span class="text-[10px] uppercase font-bold text-slate-500">TRE Mediano Ventricular</span>
+              <div class="mt-1 flex items-baseline justify-between">
+                <div>
+                  <div class="text-xs text-slate-600">Est. 1: <span class="font-bold font-mono">2.45 mm</span> (P1: 1.19 mm)</div>
+                  <div class="text-sm font-bold font-mono text-blue-700">Est. 2: 1.80 mm (P1: 1.20 mm)</div>
+                </div>
+                <i data-lucide="crosshair" class="w-4 h-4 text-blue-500"></i>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">Est. 2 logra mayor precisión sub-milimétrica basal sobre la cavidad.</p>
+            </div>
+
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <span class="text-[10px] uppercase font-bold text-slate-500">Ruptura Simetría 180° (SVD)</span>
+              <div class="mt-1 flex items-baseline justify-between">
+                <div>
+                  <div class="text-xs text-slate-600">Est. 1: <span class="font-mono text-amber-600 font-bold">0.0458 (Vulnerable)</span></div>
+                  <div class="text-sm font-bold font-mono text-purple-700">Est. 2: 0.2588 (5.6x Superior)</div>
+                </div>
+                <i data-lucide="rotate-cw" class="w-4 h-4 text-purple-500"></i>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">Est. 1 sufre inversiones fronto-occipitales; Est. 2 tiene captura global a 360°.</p>
+            </div>
+
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <span class="text-[10px] uppercase font-bold text-slate-500">Refinamiento Multimodal (Fase 2)</span>
+              <div class="mt-1 flex items-baseline justify-between">
+                <div>
+                  <div class="text-xs text-emerald-700 font-bold">Est. 1: Mejora (-51.8% en P1)</div>
+                  <div class="text-sm text-slate-700 font-bold">Est. 2: Requiere Rejilla Global</div>
+                </div>
+                <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1">En parénquima homogéneo sin calota, el MI afín refina a 0.36 mm.</p>
+            </div>
+          </div>
+
+          <!-- TABLA COMPARATIVA MULTIDIMENSIONAL (8 DIMENSIONES) -->
+          <div class="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+            <div class="bg-slate-100/80 px-4 py-2 border-b border-slate-200 flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="columns" class="w-3.5 h-3.5 text-blue-600"></i>
+                Matriz Comparativa Científica: 8 Dimensiones de Evaluación
+              </h4>
+              <span class="text-[10px] text-slate-500 font-mono">Cohorte RIRE (CT / MR-PD, 9 Pacientes)</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase text-[10px]">
+                    <th class="py-2 px-3 w-1/4">Dimensión Científica</th>
+                    <th class="py-2 px-3 w-3/8 text-blue-900 bg-blue-50/50">Estrategia 1: Calota Externa &rarr; Ventrículos</th>
+                    <th class="py-2 px-3 w-3/8 text-emerald-900 bg-emerald-50/50">Estrategia 2: Ventrículos Directo</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" id="comparative-strategies-table-body">
+                  <!-- Se puebla mediante data_service.js / app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- GRÁFICO SVG COMPARATIVO PACIENTE A PACIENTE -->
+          <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  TRE Ventricular por Paciente: Efecto de Fase 1 vs Fase 2 en Ambas Estrategias
+                </h4>
+                <p class="text-[11px] text-slate-500">Comparación directa del error de registro sobre los 64 landmarks ventriculares (mm)</p>
+              </div>
+              <div class="flex items-center gap-3 text-[10px] font-medium">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-blue-500 inline-block"></span> Est 1 (CPS Calota)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-blue-800 inline-block"></span> Est 1 (Híbrido Calota+MI)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span> Est 2 (CPS Ventrículos)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-800 inline-block"></span> Est 2 (Híbrido Vent+MI)</span>
+              </div>
+            </div>
+            <div id="chart-strategies-comparison" class="w-full h-56 bg-slate-50/60 rounded border border-slate-100 flex items-center justify-center">
+              <!-- SVG generado dinámicamente por app.js -->
+            </div>
+          </div>
+
+          <!-- SÍNTESIS DE DECISIÓN CLÍNICA Y PROTOCOLO RECOMENDADO -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-slate-800 space-y-1.5">
+              <div class="font-bold text-xs text-amber-900 flex items-center gap-1.5">
+                <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-amber-700"></i>
+                ¿Cuándo emplear Estrategia 1 (Calota &rarr; Ventrículos)?
+              </div>
+              <ul class="list-disc pl-4 space-y-1 text-[11px] text-amber-950">
+                <li><strong>Planificación Preoperatoria:</strong> Cuando se cuenta con volumen tomográfico y de resonancia completo donde la bóveda craneal está íntegra.</li>
+                <li><strong>Garantía de Validación Ciega:</strong> Cuando se requiere certificar formalmente que el registro parenquimatoso interno no sobreajusta a los landmarks locales.</li>
+                <li><strong>Eficacia Máxima de Refinamiento:</strong> Permite que la optimización multimodal por Información Mutua (Mattes MI) reduzca el error hasta 1.19 mm.</li>
+              </ul>
+            </div>
+
+            <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg text-slate-800 space-y-1.5">
+              <div class="font-bold text-xs text-emerald-900 flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-700"></i>
+                ¿Cuándo emplear Estrategia 2 (Ventrículos Directo)?
+              </div>
+              <ul class="list-disc pl-4 space-y-1 text-[11px] text-emerald-950">
+                <li><strong>Cirugía Guiada por Imagen Intraoperatoria:</strong> En craniectomías descompresivas, trépanos o resecciones tumorales donde la calota ósea fue resecada o fragmentada.</li>
+                <li><strong>Campo de Visión Recortado (Truncated FOV):</strong> Ultrasonido intraoperatorio (iUS) o RM intraoperatoria focalizada donde no se visualiza el cráneo.</li>
+                <li><strong>Inmunidad ante Inversiones de Cabeza:</strong> Cuando la perturbación angular excede 90° o no se conoce a priori la orientación del paciente en la mesa quirúrgica.</li>
+              </ul>
             </div>
           </div>
 

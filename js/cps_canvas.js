@@ -32,6 +32,7 @@ class CPSCanvasRenderer {
     this.showPoints = true;
     this.showVectors = true;
     this.showMasks = true;
+    this.showSkull = false;
 
     // Estado interactivo
     this.hoveredIndex = null;
@@ -45,22 +46,35 @@ class CPSCanvasRenderer {
   }
 
   // Asigna los datos del paciente y método activo
-  setData(patientData, methodId) {
+  setData(patientData, methodId, showSkull) {
     this.methodId = methodId || "cps_aislado";
     this.structure = patientData ? (patientData.structure || "ventriculos_directo") : "ventriculos_directo";
+
+    if (showSkull !== undefined) {
+      if (typeof showSkull === "boolean") {
+        this.showSkull = showSkull;
+      } else if (typeof showSkull === "string") {
+        this.showSkull = (showSkull === "ventriculos" || showSkull === "calota");
+      }
+    } else {
+      this.showSkull = (this.structure === "ventriculos" || this.structure === "ventriculos_synthseg");
+    }
 
     if (patientData) {
       this.spacing = patientData.spacing_mm || [0.654, 0.654];
       this.fixedPoints = patientData.fixed_points || patientData.fixed_ventricles || [];
+      this.fixedSkull = patientData.fixed_skull || [];
 
       const mData = patientData.methods ? patientData.methods[this.methodId] : null;
       if (mData) {
         this.movingPoints = mData.moving_points || mData.moving_ventricles || this.fixedPoints;
+        this.movingSkull = mData.moving_skull || this.fixedSkull;
         this.treLandmarks = mData.tre_landmarks || [];
         this.dxLandmarks = mData.dx_landmarks || [];
         this.dyLandmarks = mData.dy_landmarks || [];
       } else {
         this.movingPoints = this.fixedPoints;
+        this.movingSkull = this.fixedSkull;
         this.treLandmarks = new Array(this.fixedPoints.length).fill(0);
         this.dxLandmarks = new Array(this.fixedPoints.length).fill(0);
         this.dyLandmarks = new Array(this.fixedPoints.length).fill(0);
@@ -68,6 +82,8 @@ class CPSCanvasRenderer {
     } else {
       this.fixedPoints = [];
       this.movingPoints = [];
+      this.fixedSkull = [];
+      this.movingSkull = [];
       this.treLandmarks = [];
       this.dxLandmarks = [];
       this.dyLandmarks = [];
@@ -265,46 +281,76 @@ class CPSCanvasRenderer {
     this.drawHighlightSelection(ctx, scale);
   }
 
-  // Renderizado de Contornos Cerrados de Ventrículos SynthSeg
+  // Renderizado de Contornos Cerrados (Calota Externa y Ventrículos SynthSeg)
   drawContourMasks(ctx, scale) {
-    const N = this.fixedPoints.length;
-    if (N < 3) return;
-
     ctx.save();
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
 
-    // A. Contorno Fijo Tomografía (CT) - CIAN DE ALTA VISIBILIDAD (#06b6d4)
-    ctx.strokeStyle = "rgba(6, 182, 212, 0.95)";
-    ctx.lineWidth = 2.4 / scale;
-    ctx.beginPath();
-    ctx.moveTo(this.fixedPoints[0][0], this.fixedPoints[0][1]);
-    for (let i = 1; i < N; i++) {
-      ctx.lineTo(this.fixedPoints[i][0], this.fixedPoints[i][1]);
-    }
-    ctx.closePath();
-    ctx.stroke();
-
-    // B. Contorno Móvil Resonancia (RM)
-    if (this.movingPoints && this.movingPoints.length === N) {
-      const isBaseline = this.methodId === "sin_registro";
-
-      if (isBaseline) {
-        // FUCSIA (#ec4899) para Moving MR Inicial (Sin Registro / Perturbado)
-        ctx.strokeStyle = "rgba(236, 72, 153, 0.95)";
-      } else {
-        // VERDE ESMERALDA (#10b981) para Moving MR Registrado
-        ctx.strokeStyle = "rgba(16, 185, 129, 0.95)";
-      }
-
-      ctx.lineWidth = 2.4 / scale;
+    // 0. Si se activa calota externa (Estrategia 1: Calota -> Ventrículos), renderizarlo en ámbar #f59e0b
+    if (this.showSkull && this.fixedSkull && this.fixedSkull.length >= 3) {
+      // Calota Fija CT - Dorado/Ámbar (#f59e0b)
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.95)";
+      ctx.lineWidth = 2.2 / scale;
       ctx.beginPath();
-      ctx.moveTo(this.movingPoints[0][0], this.movingPoints[0][1]);
-      for (let i = 1; i < N; i++) {
-        ctx.lineTo(this.movingPoints[i][0], this.movingPoints[i][1]);
+      ctx.moveTo(this.fixedSkull[0][0], this.fixedSkull[0][1]);
+      for (let i = 1; i < this.fixedSkull.length; i++) {
+        ctx.lineTo(this.fixedSkull[i][0], this.fixedSkull[i][1]);
       }
       ctx.closePath();
       ctx.stroke();
+
+      // Calota Móvil RM Registrada / Inicial
+      if (this.movingSkull && this.movingSkull.length >= 3) {
+        const isBaseline = this.methodId === "sin_registro";
+        ctx.strokeStyle = isBaseline ? "rgba(251, 146, 60, 0.90)" : "rgba(245, 158, 11, 0.85)";
+        ctx.lineWidth = 1.8 / scale;
+        ctx.setLineDash([5 / scale, 3 / scale]);
+        ctx.beginPath();
+        ctx.moveTo(this.movingSkull[0][0], this.movingSkull[0][1]);
+        for (let i = 1; i < this.movingSkull.length; i++) {
+          ctx.lineTo(this.movingSkull[i][0], this.movingSkull[i][1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // 1. Contorno Ventricular Fijo Tomografía (CT) - CIAN DE ALTA VISIBILIDAD (#06b6d4)
+    const N = this.fixedPoints.length;
+    if (N >= 3) {
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.95)";
+      ctx.lineWidth = 2.4 / scale;
+      ctx.beginPath();
+      ctx.moveTo(this.fixedPoints[0][0], this.fixedPoints[0][1]);
+      for (let i = 1; i < N; i++) {
+        ctx.lineTo(this.fixedPoints[i][0], this.fixedPoints[i][1]);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // 2. Contorno Ventricular Móvil Resonancia (RM)
+      if (this.movingPoints && this.movingPoints.length === N) {
+        const isBaseline = this.methodId === "sin_registro";
+
+        if (isBaseline) {
+          // FUCSIA (#ec4899) para Moving MR Inicial (Sin Registro / Perturbado)
+          ctx.strokeStyle = "rgba(236, 72, 153, 0.95)";
+        } else {
+          // VERDE ESMERALDA (#10b981) para Moving MR Registrado
+          ctx.strokeStyle = "rgba(16, 185, 129, 0.95)";
+        }
+
+        ctx.lineWidth = 2.4 / scale;
+        ctx.beginPath();
+        ctx.moveTo(this.movingPoints[0][0], this.movingPoints[0][1]);
+        for (let i = 1; i < N; i++) {
+          ctx.lineTo(this.movingPoints[i][0], this.movingPoints[i][1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
     }
 
     ctx.restore();

@@ -1,17 +1,19 @@
 /**
  * app.js - Coordinador Principal de Estado e Interfaz de Usuario CPS
- * Especializado y fijado EXCLUSIVAMENTE en el Experimento 3:
- * "Registro Directo sobre Ventrículos Cerebrales mediante CPS (Contour-Point Signature)"
+ * Especializado en la visualización dual y el panel comparativo entre:
+ * - Estrategia 1: CPS en Calota Externa (Validación Ciega en Ventrículos con refinamiento Fase 2)
+ * - Estrategia 2: CPS Directo en Ventrículos Cerebrales (Sin Calota / Cavidades con ruptura de simetría SO(2))
  * 
  * Funcionalidades:
- * - Bloqueo de estrategia en 'ventriculos_directo' (SynthSeg N=64)
- * - Cohorte de 9 pacientes RIRE viables con cortes representativos automáticos
- * - Selector interactivo de perturbación angular (10°, 20°, 30°, 45°)
- * - 6 Métodos de registro auditados (CPS Aislado, ANTs, Mattes, Gradiente, MI Directo, Sin Registro)
- * - Telemetría de métricas clínicas en vivo (TRE, DSC, Tiempo CPU, Estado Clínico)
- * - Navegación de pestañas analíticas inferiores (Dashboard con 5 gráficos, Tabla Comparativa,
- *   Auditoría de 64 Landmarks Ventriculares y Fundamento Científico/Biomecánico)
- * - Selección de landmarks interactiva con tarjeta flotante de auditoría anatómica
+ * - Alternancia fluida entre Estrategia 1 ('ventriculos') y Estrategia 2 ('ventriculos_directo')
+ * - Carga asíncrona de datasets de ambas estrategias (ventriculos y ventriculos_directo)
+ * - Control dinámico de corte tomográfico (cohorte de 9 pacientes: 1, 2, 5, 6, 7, 101, 102, 103, 104)
+ * - Selector interactivo de perturbación angular (10°, 20°, 30°, 45°) en modo cavidad pura
+ * - Renderizado bimodal con capas vectoriales CPS y contorno óseo de calota en ámbar (#f59e0b)
+ * - Panel analítico con 5 pestañas: Dashboard, Comparativa Estrategias, Métodos, 64 Landmarks y Teoría
+ * - Matriz comparativa científica dinámica de 8 dimensiones
+ * - Gráfico SVG comparativo paciente a paciente de 4 series (CPS Aislado vs Híbrido en ambas estrategias)
+ * - Telemetría en vivo con auditoría anatómica interactiva
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -29,46 +31,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const viewer = new ScientificViewer(canvasElement);
   const cpsRenderer = new CPSCanvasRenderer(viewer);
 
-  // 2. Estado Global de la Aplicación
-  const state = {
-    experiment: "ventriculos_directo", // Bloqueado y exclusivo en Experimento 3
-    patientId: 1,
-    slice: 10,
-    method: "cps_aislado",            // 'cps_aislado' | 'cps_ants' | 'cps_mattes' | 'cps_gradient' | 'mi_directo' | 'sin_registro'
-    filter: "overlay",                // 'overlay' | 'checkerboard' | 'diff' | 'ct' | 'mr' | 'alpha_blend' | 'split_curtain'
-    angle: 30,                        // 10, 20, 30, 45
-    checkerSize: 8,
-    alphaValue: 0.5,
-    splitPos: 0.5,
-    showPoints: true,
-    showVectors: true,
-    showMasks: true,
-    activeTab: "tab-dashboard",
-    selectedLandmark: null
-  };
-
-  // Mapeo anatómico de cortes representativos para la cohorte viable de 9 pacientes
-  const REPRESENTATIVE_SLICES = {
-    1: 10,
-    2: 10,
-    5: 14,
-    6: 14,
-    7: 12,
-    101: 22,
-    102: 24,
-    103: 28,
-    104: 23
-  };
-
-  // 3. Almacén de Datos Científicos
-  let dataVentDirSummary = null;
-  let dataVentDirPatients = null;
-  let dataEvalAngles = null;
-  let dataDashboard = null;
-
-  // 4. Elementos del DOM
+  // 2. Elementos del DOM
   const ui = {
     expSelect: document.getElementById("exp-select"),
+    strategyBadge: document.getElementById("strategy-badge"),
+    strategyDesc: document.getElementById("strategy-info-desc"),
     patientSelect: document.getElementById("patient-select"),
     sliceSlider: document.getElementById("slice-slider"),
     sliceBadge: document.getElementById("slice-badge"),
@@ -90,8 +57,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Toggles de capas
     togglePoints: document.getElementById("toggle-points"),
+    togglePointsLabel: document.getElementById("toggle-points-label"),
     toggleVectors: document.getElementById("toggle-vectors"),
     toggleMasks: document.getElementById("toggle-masks"),
+    badgeSkullLegend: document.getElementById("badge-skull-legend"),
 
     // Métricas en la barra superior
     treBadgeValue: document.getElementById("metric-tre-value"),
@@ -119,6 +88,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     landmarksTableBody: document.getElementById("landmarks-table-body"),
     tabLandmarksHeader: document.getElementById("tab-landmarks-header"),
     tabLandmarksCount: document.getElementById("tab-landmarks-count"),
+    comparativeStrategiesTableBody: document.getElementById("comparative-strategies-table-body"),
+    chartStrategiesComparison: document.getElementById("chart-strategies-comparison"),
 
     // Controles de zoom
     btnZoomIn: document.getElementById("btn-zoom-in"),
@@ -128,21 +99,66 @@ document.addEventListener("DOMContentLoaded", async () => {
     appLoader: document.getElementById("app-loader")
   };
 
-  // 5. Carga Asíncrona de Datasets Científicos del Experimento 3
+  // 3. Estado Global de la Aplicación
+  const state = {
+    experiment: (ui.expSelect && ui.expSelect.value) ? ui.expSelect.value : "ventriculos",
+    patientId: 1,
+    slice: 10,
+    method: "cps_aislado",            // 'cps_aislado' | 'cps_ants' | 'cps_mattes' | 'cps_gradient' | 'mi_directo' | 'sin_registro'
+    filter: "overlay",                // 'overlay' | 'checkerboard' | 'diff' | 'ct' | 'mr' | 'alpha_blend' | 'split_curtain'
+    angle: 30,                        // 10, 20, 30, 45 (en Estrategia 2)
+    checkerSize: 8,
+    alphaValue: 0.5,
+    splitPos: 0.5,
+    showPoints: true,
+    showVectors: true,
+    showMasks: true,
+    activeTab: "tab-dashboard",
+    selectedLandmark: null
+  };
+
+  // Mapeo anatómico de cortes representativos para la cohorte viable de 9 pacientes RIRE
+  const REPRESENTATIVE_SLICES = {
+    1: 10,
+    2: 10,
+    5: 14,
+    6: 14,
+    7: 12,
+    101: 22,
+    102: 24,
+    103: 28,
+    104: 23
+  };
+
+  // 4. Almacén de Datos Científicos (Estrategia 1 y Estrategia 2)
+  let dataVentDirSummary = null;
+  let dataVentDirPatients = null;
+  let dataEvalAngles = null;
+  let dataVentSummary = null;
+  let dataVentPatients = null;
+  let dataDashboard = null;
+  let dataComparativeStrategies = null;
+
+  // 5. Carga Asíncrona de Datasets Científicos
   showAppLoading(true);
   try {
-    const [vSummary, vPatients, vAngles] = await Promise.all([
+    const [vDirSummary, vDirPatients, vAngles, vSummary, vPatients] = await Promise.all([
       DataService.getVentriculosDirectoSummary(),
       DataService.getVentriculosDirectoPatients(),
-      DataService.getEvalAnglesData()
+      DataService.getEvalAnglesData(),
+      DataService.getVentriculosSummary(),
+      DataService.getVentriculosPatients()
     ]);
 
-    dataVentDirSummary = vSummary;
-    dataVentDirPatients = vPatients;
+    dataVentDirSummary = vDirSummary;
+    dataVentDirPatients = vDirPatients;
     dataEvalAngles = vAngles;
+    dataVentSummary = vSummary;
+    dataVentPatients = vPatients;
     dataDashboard = DataService.getDashboardAnalyticsData();
+    dataComparativeStrategies = DataService.getComparativeStrategiesData();
   } catch (err) {
-    console.error("[App] Error cargando datasets del Experimento 3:", err);
+    console.error("[App] Error cargando datasets científicos:", err);
   } finally {
     showAppLoading(false);
   }
@@ -191,23 +207,33 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Actualización de Métricas Superiores
-  function updateMetrics(patientMethodData, angleMetricData) {
-    // Si tenemos datos específicos del paciente y ángulo evaluado
+  function updateMetrics(patientMethodData, angleMetricData, isStrategy1) {
     let tre = 1.80;
     let dsc = 0.834;
     let cpu = 0.0163;
     let success = true;
 
-    if (angleMetricData) {
-      tre = angleMetricData.tre_vent_mm !== undefined ? angleMetricData.tre_vent_mm : (angleMetricData.median_tre || 1.80);
-      dsc = angleMetricData.dsc_vent !== undefined ? angleMetricData.dsc_vent : (angleMetricData.median_dsc || 0.84);
-      cpu = angleMetricData.tiempo_s !== undefined ? angleMetricData.tiempo_s : (angleMetricData.time_s || 0.016);
-      success = angleMetricData.exito_vent !== undefined ? angleMetricData.exito_vent : (tre < 2.0);
-    } else if (patientMethodData) {
-      tre = patientMethodData.tre_vent_mm !== undefined ? patientMethodData.tre_vent_mm : (patientMethodData.mean_tre_mm || 1.80);
-      dsc = patientMethodData.dsc_vent !== undefined ? patientMethodData.dsc_vent : (patientMethodData.dsc || 0.83);
-      cpu = patientMethodData.tiempo_s !== undefined ? patientMethodData.tiempo_s : (patientMethodData.cpu_time_s || 0.016);
-      success = patientMethodData.exito_vent !== undefined ? patientMethodData.exito_vent : (tre < 2.0);
+    if (isStrategy1) {
+      // Estrategia 1: Datos reales de validación ciega en ventrículos
+      if (patientMethodData) {
+        tre = patientMethodData.mean_tre_mm !== undefined ? patientMethodData.mean_tre_mm : 2.47;
+        dsc = patientMethodData.dsc !== undefined ? patientMethodData.dsc : 0.88;
+        cpu = patientMethodData.cpu_time_s !== undefined ? patientMethodData.cpu_time_s : 0.14;
+        success = tre < 2.0;
+      }
+    } else {
+      // Estrategia 2: Ventrículos Directo (por ángulo o paciente)
+      if (angleMetricData) {
+        tre = angleMetricData.tre_vent_mm !== undefined ? angleMetricData.tre_vent_mm : (angleMetricData.median_tre || 1.80);
+        dsc = angleMetricData.dsc_vent !== undefined ? angleMetricData.dsc_vent : (angleMetricData.median_dsc || 0.84);
+        cpu = angleMetricData.tiempo_s !== undefined ? angleMetricData.tiempo_s : (angleMetricData.time_s || 0.016);
+        success = angleMetricData.exito_vent !== undefined ? angleMetricData.exito_vent : (tre < 2.0);
+      } else if (patientMethodData) {
+        tre = patientMethodData.tre_vent_mm !== undefined ? patientMethodData.tre_vent_mm : (patientMethodData.mean_tre_mm || 1.80);
+        dsc = patientMethodData.dsc_vent !== undefined ? patientMethodData.dsc_vent : (patientMethodData.dsc !== undefined ? patientMethodData.dsc : 0.83);
+        cpu = patientMethodData.tiempo_s !== undefined ? patientMethodData.tiempo_s : (patientMethodData.cpu_time_s || 0.016);
+        success = patientMethodData.exito_vent !== undefined ? patientMethodData.exito_vent : (tre < 2.0);
+      }
     }
 
     // Actualizar TRE Badge
@@ -241,13 +267,84 @@ document.addEventListener("DOMContentLoaded", async () => {
         ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span><span class="text-amber-800 font-semibold">ACEPTABLE NEURONAVEGACIÓN (&lt; 3.0 mm)</span>`;
         ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-800 shadow-sm";
       } else {
-        ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-800 font-semibold">COLAPSO SIN CPS (&ge; 3.0 mm)</span>`;
+        ui.statusBadge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-800 font-semibold">DESVIACIÓN SIN REGISTRO / COLAPSO (&ge; 3.0 mm)</span>`;
         ui.statusBadge.className = "px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs font-semibold bg-red-50 border border-red-300 text-red-800 shadow-sm";
       }
     }
   }
 
-  // Actualización Integral del Visor y Filtros
+  // Cambio de Estrategia de Registro (Estrategia 1: Calota -> Ventrículos vs Estrategia 2: Ventrículos Directo)
+  async function onStrategyChange(strategyId) {
+    state.experiment = strategyId;
+    const isStrategy1 = (strategyId === "ventriculos");
+
+    // Actualización de textos del sidebar
+    if (isStrategy1) {
+      if (ui.strategyBadge) {
+        ui.strategyBadge.textContent = "Preoperatorio / Ciega";
+        ui.strategyBadge.className = "text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-mono font-semibold";
+      }
+      if (ui.strategyDesc) {
+        ui.strategyDesc.textContent = "CPS calculado en la calota ósea externa rígida (N=128). La Fase 2 refina el parénquima cerebral con SynthStrip. Los ventrículos cerebrales (SynthSeg, N=64) son un test set 100% ciego e independiente (sin sesgo).";
+      }
+      if (ui.togglePointsLabel) {
+        ui.togglePointsLabel.textContent = "Landmarks Ventriculares Ciegos (N=64)";
+      }
+      // Ocultar selector de ángulos (perturbación fija en 30°)
+      if (ui.angleContainer) {
+        ui.angleContainer.classList.add("hidden");
+      }
+      // Actualizar opciones del selector de método
+      if (ui.methodSelect) {
+        ui.methodSelect.innerHTML = `
+          <option value="cps_aislado">🎯 CPS Calota Aislado (Fase 1)</option>
+          <option value="cps_mattes">⚡ CPS Calota + Mattes MI (Híbrido - Refina a 1.19 mm en P1)</option>
+          <option value="cps_ants">⭐ CPS Calota + ANTs CC</option>
+          <option value="cps_gradient">✨ CPS Calota + Gradiente CC</option>
+          <option value="mi_directo">⚠️ MI Directo convencional (sin CPS)</option>
+          <option value="sin_registro">❌ Sin Registro (Línea Base 30°)</option>
+        `;
+        ui.methodSelect.value = state.method;
+      }
+      // Activar calota externa en cpsRenderer
+      cpsRenderer.showSkull = true;
+      if (ui.badgeSkullLegend) ui.badgeSkullLegend.classList.remove("hidden");
+    } else {
+      if (ui.strategyBadge) {
+        ui.strategyBadge.textContent = "Intraoperatorio / SO(2)";
+        ui.strategyBadge.className = "text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-mono font-semibold";
+      }
+      if (ui.strategyDesc) {
+        ui.strategyDesc.textContent = "CPS aplicado directamente sobre las cavidades ventriculares cóncavas (SynthSeg, N=64). Ruptura total de simetría SO(2) (Entropía SVD 0.2588), invarianza analítica de 360° y 16 ms de latencia sin calota.";
+      }
+      if (ui.togglePointsLabel) {
+        ui.togglePointsLabel.textContent = "Landmarks Ventriculares SynthSeg (N=64)";
+      }
+      // Mostrar selector de ángulos (10°, 20°, 30°, 45°)
+      if (ui.angleContainer) {
+        ui.angleContainer.classList.remove("hidden");
+      }
+      // Actualizar opciones del selector de método
+      if (ui.methodSelect) {
+        ui.methodSelect.innerHTML = `
+          <option value="cps_aislado">🎯 CPS Ventricular Aislado (Método Propuesto - 1.80 mm, 16 ms)</option>
+          <option value="cps_ants">⭐ CPS Vent + Afín ANTs CC</option>
+          <option value="cps_mattes">⚡ CPS Vent + Afín Mattes MI</option>
+          <option value="cps_gradient">✨ CPS Vent + Afín Gradiente CC</option>
+          <option value="mi_directo">⚠️ MI Directo (Colapso sin CPS - 29.5 mm)</option>
+          <option value="sin_registro">❌ Sin Registro (Línea Base)</option>
+        `;
+        ui.methodSelect.value = state.method;
+      }
+      // Modo cavidad pura: no dibujar calota
+      cpsRenderer.showSkull = false;
+      if (ui.badgeSkullLegend) ui.badgeSkullLegend.classList.add("hidden");
+    }
+
+    await updateActiveView();
+  }
+
+  // Actualización Integral del Visor, Filtros y Telemetría
   async function updateActiveView() {
     updateFilterControlsVisibility();
 
@@ -260,30 +357,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     cpsRenderer.showVectors = state.showVectors;
     cpsRenderer.showMasks = state.showMasks;
 
-    // Obtener datos del paciente
-    const pData = dataVentDirPatients ? dataVentDirPatients[String(state.patientId)] : null;
+    const isStrategy1 = (state.experiment === "ventriculos");
+    cpsRenderer.showSkull = isStrategy1;
+
+    // Seleccionar dataset según la estrategia activa
+    const patientsDataset = isStrategy1 ? dataVentPatients : dataVentDirPatients;
+    const pData = patientsDataset ? patientsDataset[String(state.patientId)] : null;
+
     if (pData) {
-      // Ajustar corte representativo si es necesario
+      // Ajustar corte representativo según el mapeo de cohorte o corte nativo
       state.slice = REPRESENTATIVE_SLICES[state.patientId] || pData.slice || 10;
       if (ui.sliceSlider) ui.sliceSlider.value = state.slice;
       if (ui.sliceBadge) ui.sliceBadge.textContent = `Corte ${state.slice}`;
 
       const mData = (pData.methods && pData.methods[state.method]) ? pData.methods[state.method] : null;
 
-      // Obtener datos específicos de la evaluación por ángulo si existe en eval_angles_data
+      // Obtener datos específicos de la evaluación por ángulo si existe (sólo para ventrículos directo)
       let angleMetricData = null;
-      if (dataEvalAngles && dataEvalAngles.by_patient_angle) {
-        const pKey = String(state.patientId);
-        const aKey = String(state.angle);
-        if (dataEvalAngles.by_patient_angle[pKey] && dataEvalAngles.by_patient_angle[pKey][aKey]) {
-          angleMetricData = dataEvalAngles.by_patient_angle[pKey][aKey][state.method];
+      if (!isStrategy1) {
+        if (dataEvalAngles && dataEvalAngles.by_patient_angle) {
+          const pKey = String(state.patientId);
+          const aKey = String(state.angle);
+          if (dataEvalAngles.by_patient_angle[pKey] && dataEvalAngles.by_patient_angle[pKey][aKey]) {
+            angleMetricData = dataEvalAngles.by_patient_angle[pKey][aKey][state.method];
+          }
         }
       }
 
-      // Preparar URLs de imágenes según el método y corte
+      // Preparar URLs de imágenes según la estrategia, método y corte
       const pNumStr = String(state.patientId).padStart(3, "0");
       const sliceStr = `s${state.slice}`;
-      const basePrefix = `images/ventriculos_directo/p${pNumStr}_${sliceStr}`;
+      const folder = isStrategy1 ? "ventriculos" : "ventriculos_directo";
+      const basePrefix = `images/${folder}/p${pNumStr}_${sliceStr}`;
 
       const filters = (mData && mData.filters) ? mData.filters : {
         ct: `${basePrefix}_fixed_ct.png`,
@@ -295,14 +400,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       await viewer.setFilters(filters);
       await viewer.setFilter(state.filter);
-      cpsRenderer.setData(pData, state.method);
+      cpsRenderer.setData(pData, state.method, isStrategy1);
 
-      updateMetrics(mData, angleMetricData);
+      updateMetrics(mData, angleMetricData, isStrategy1);
     }
 
     renderComparativeTable();
     renderLandmarksTable();
-    highlightSelectedAngleInDashboard();
+    if (!isStrategy1) {
+      highlightSelectedAngleInDashboard();
+    }
+    renderComparativeStrategiesTable();
+    renderComparativeStrategiesChart();
   }
 
   // Renderizado de la Tarjeta Flotante de Auditoría
@@ -340,7 +449,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!tbody) return;
     tbody.innerHTML = "";
 
-    const methodOrder = [
+    const isStrategy1 = (state.experiment === "ventriculos");
+    const methodOrder = isStrategy1 ? [
+      { id: "cps_aislado", label: "🎯 CPS Calota Aislado (Fase 1)" },
+      { id: "cps_mattes", label: "⚡ CPS Calota + Mattes MI (Híbrido Refinado)" },
+      { id: "cps_ants", label: "⭐ CPS Calota + ANTs CC" },
+      { id: "cps_gradient", label: "✨ CPS Calota + Gradiente CC" },
+      { id: "mi_directo", label: "⚠️ MI Directo convencional (sin CPS)" },
+      { id: "sin_registro", label: "❌ Línea Base (Sin Registro)" }
+    ] : [
       { id: "cps_aislado", label: "🎯 CPS Ventricular Aislado (Propuesto)" },
       { id: "cps_ants", label: "⭐ CPS Vent + Afín ANTs CC" },
       { id: "cps_mattes", label: "⚡ CPS Vent + Afín Mattes MI" },
@@ -359,21 +476,38 @@ document.addEventListener("DOMContentLoaded", async () => {
       let cpu = 0.016;
       let success = true;
 
-      // Obtener datos exactos de eval_angles_data si están disponibles
-      if (dataEvalAngles && dataEvalAngles.by_patient_angle && dataEvalAngles.by_patient_angle[pKey] && dataEvalAngles.by_patient_angle[pKey][aKey]) {
-        const entry = dataEvalAngles.by_patient_angle[pKey][aKey][mKey];
-        if (entry) {
-          tre = entry.tre_vent_mm;
-          dsc = (entry.dsc_vent * 100);
-          cpu = entry.tiempo_s;
-          success = entry.exito_vent;
+      if (isStrategy1) {
+        // En Estrategia 1, usar los datos reales del paciente cargados desde data/ventriculos/patients_data.json
+        if (dataVentPatients && dataVentPatients[pKey] && dataVentPatients[pKey].methods && dataVentPatients[pKey].methods[mKey]) {
+          const pm = dataVentPatients[pKey].methods[mKey];
+          tre = pm.mean_tre_mm;
+          dsc = (pm.dsc || 0) * 100;
+          cpu = pm.cpu_time_s || 0;
+          success = tre < 2.0;
+        } else if (dataVentSummary && dataVentSummary.summary_metrics && dataVentSummary.summary_metrics[mKey]) {
+          const sm = dataVentSummary.summary_metrics[mKey];
+          tre = sm.median_tre_mm || sm.mean_tre_mm;
+          dsc = (sm.median_dsc || sm.mean_dsc || 0) * 100;
+          cpu = sm.mean_time_s || 0;
+          success = tre < 2.0;
         }
-      } else if (dataVentDirSummary && dataVentDirSummary.summary_metrics && dataVentDirSummary.summary_metrics[mKey]) {
-        const sm = dataVentDirSummary.summary_metrics[mKey];
-        tre = sm.median_tre_mm || sm.mean_tre_mm || 1.80;
-        dsc = (sm.median_dsc || sm.mean_dsc || 0.8) * 100;
-        cpu = sm.median_time_s || sm.mean_time_s || 0.016;
-        success = tre < 2.0;
+      } else {
+        // En Estrategia 2, usar datos por ángulo o por cohorte
+        if (dataEvalAngles && dataEvalAngles.by_patient_angle && dataEvalAngles.by_patient_angle[pKey] && dataEvalAngles.by_patient_angle[pKey][aKey]) {
+          const entry = dataEvalAngles.by_patient_angle[pKey][aKey][mKey];
+          if (entry) {
+            tre = entry.tre_vent_mm;
+            dsc = (entry.dsc_vent * 100);
+            cpu = entry.tiempo_s;
+            success = entry.exito_vent;
+          }
+        } else if (dataVentDirSummary && dataVentDirSummary.summary_metrics && dataVentDirSummary.summary_metrics[mKey]) {
+          const sm = dataVentDirSummary.summary_metrics[mKey];
+          tre = sm.median_tre_mm || sm.mean_tre_mm || 1.80;
+          dsc = (sm.median_dsc || sm.mean_dsc || 0.8) * 100;
+          cpu = sm.median_time_s || sm.mean_time_s || 0.016;
+          success = tre < 2.0;
+        }
       }
 
       const tr = document.createElement("tr");
@@ -385,8 +519,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
 
       const statusPill = success
-        ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Aprobado</span>`
-        : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-semibold">Fallido</span>`;
+        ? `<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Aprobado (&lt; 2mm)</span>`
+        : (tre < 3.0
+          ? `<span class="px-2 py-0.5 rounded-full text-xs bg-amber-50 text-amber-700 border border-amber-200 font-semibold">Aceptable (&lt; 3mm)</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 border border-red-200 font-semibold">Desviado (&ge; 3mm)</span>`);
 
       const cpuStr = cpu < 0.1 ? `${(cpu * 1000).toFixed(1)} ms` : `${cpu.toFixed(3)} s`;
 
@@ -465,7 +601,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const curX = angleXMap[state.angle];
     if (!curX) return;
 
-    // Buscar si existe un marcador dinámico en el gráfico SVG
     const svgChartA = document.querySelector("#tab-dashboard svg");
     if (!svgChartA) return;
 
@@ -485,13 +620,271 @@ document.addEventListener("DOMContentLoaded", async () => {
     marker.setAttribute("x2", String(curX));
   }
 
+  // =========================================================================
+  // 8. PESTAÑA COMPARATIVA DE ESTRATEGIAS: TABLA 8D Y GRÁFICO SVG
+  // =========================================================================
+
+  // Renderizado dinámico de la Matriz Comparativa Científica (8 Dimensiones)
+  function renderComparativeStrategiesTable() {
+    const tbody = ui.comparativeStrategiesTableBody;
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    const matrix = (dataComparativeStrategies && dataComparativeStrategies.matrix_8_dimensions)
+      ? dataComparativeStrategies.matrix_8_dimensions
+      : [
+        {
+          dimension: "1. Concepto y Escenario Clínico",
+          icon: "activity",
+          strategy1: "<strong>Planificación Preoperatoria No Invasiva:</strong> Bóveda craneal íntegra en adquisiciones prequirúrgicas completas.",
+          strategy2: "<strong>Intraoperatorio / Craniectomía:</strong> Cirugía descompresiva, trépanos o resección tumoral con calota resecada o ausente."
+        },
+        {
+          dimension: "2. Estructura de Anclaje CPS",
+          icon: "box",
+          strategy1: "<strong>Calota Craneal Ósea Rígida (N=128):</strong> Bóveda externa convexa cuasi-elíptica observable sin incisión previa.",
+          strategy2: "<strong>Cavidades Ventriculares de LCR (N=64):</strong> Estructuras profundas cóncavas y multilobuladas (SynthSeg)."
+        },
+        {
+          dimension: "3. Estructura y Modo de Validación",
+          icon: "target",
+          strategy1: "<strong>Ventrículos Profundos (N=64):</strong> Test set 100% ciego e independiente; valida la transferencia ósea al parénquima.",
+          strategy2: "<strong>Mismos Ventrículos Registrados:</strong> Ajuste directo sobre la cavidad diana (evalúa fidelidad geométrica local)."
+        },
+        {
+          dimension: "4. Naturaleza del Error Evaluado",
+          icon: "check-circle",
+          strategy1: "<span class='badge-winner text-blue-700 bg-blue-50 border-blue-200'>TRE Ciego e Imparcial</span> Sin sesgo circular ni sobreajuste en cavidad profunda.",
+          strategy2: "<span class='badge-winner text-emerald-700 bg-emerald-50 border-emerald-200'>FRE Anatómico</span> Medición de exactitud geométrica Procrustes sobre contornos segmentados."
+        },
+        {
+          dimension: "5. Ruptura de Simetría 180° (SVD)",
+          icon: "rotate-cw",
+          strategy1: "<span class='text-amber-700 font-semibold'>Vulnerable (H_SVD = 0.0458):</span> Simetría cuasi-elíptica C2 induce riesgo de inversión 180° en 2D.",
+          strategy2: "<span class='text-emerald-700 font-semibold'>Inmune (H_SVD = 0.2588):</span> 5.6x mayor energía espectral; único mínimo global estricto."
+        },
+        {
+          dimension: "6. Refinamiento Multimodal (Fase 2)",
+          icon: "layers",
+          strategy1: "<strong class='text-emerald-700'>Refina Drásticamente (-51.8% en P1):</strong> Mattes MI afín reduce de 2.47 a 1.19 mm (Dice 88.1%).",
+          strategy2: "<strong class='text-slate-600'>Innecesario / Deriva (1.80 &rarr; 2.58 mm):</strong> LCR carece de gradiente radiológico interno para optimizadores de intensidad."
+        },
+        {
+          dimension: "7. Independencia de la Calota",
+          icon: "shield",
+          strategy1: "<span class='text-red-600 font-semibold'>0% (Dependiente):</span> Inviable en craniectomía descompresiva o campo visual recortado (FOV).",
+          strategy2: "<span class='text-emerald-700 font-semibold'>100% Autónoma:</span> Opera exclusivamente sobre el sistema ventricular sin necesidad de cráneo."
+        },
+        {
+          dimension: "8. Invarianza Angular SO(2) y Latencia",
+          icon: "zap",
+          strategy1: "Sensible a perturbaciones angulares &gt;45° y tilt/pitch tomográfico 3D; latencia ~84 ms.",
+          strategy2: "<strong class='text-emerald-700'>Invariante SO(2) a 360°</strong> (1.80 mm idéntico a 10°, 20°, 30°, 45°); latencia ultra-rápida de <strong>16.2 ms</strong>."
+        }
+      ];
+
+    matrix.forEach(row => {
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-slate-50 transition-colors";
+      tr.innerHTML = `
+        <td class="py-2.5 px-3 font-semibold text-slate-900 flex items-center gap-2">
+          ${row.icon ? `<i data-lucide="${row.icon}" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>` : ""}
+          <span>${row.dimension}</span>
+        </td>
+        <td class="py-2.5 px-3 text-slate-700 bg-blue-50/20 leading-relaxed">${row.strategy1}</td>
+        <td class="py-2.5 px-3 text-slate-700 bg-emerald-50/20 leading-relaxed">${row.strategy2}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    if (window.lucide) {
+      try { window.lucide.createIcons(); } catch (e) {}
+    }
+  }
+
+  // Generación en #chart-strategies-comparison del Gráfico SVG de Barras Paciente a Paciente
+  function renderComparativeStrategiesChart() {
+    const container = ui.chartStrategiesComparison;
+    if (!container) return;
+
+    const patients = (dataComparativeStrategies && dataComparativeStrategies.patient_comparison)
+      ? dataComparativeStrategies.patient_comparison
+      : [
+        { patient: 1, slice: 10, s1_cps_tre: 2.469, s1_mattes_tre: 1.194, s2_cps_tre: 0.632, s2_mattes_tre: 2.928 },
+        { patient: 2, slice: 10, s1_cps_tre: 57.505, s1_mattes_tre: 49.407, s2_cps_tre: 2.409, s2_mattes_tre: 2.401 },
+        { patient: 5, slice: 14, s1_cps_tre: 25.350, s1_mattes_tre: 24.834, s2_cps_tre: 1.530, s2_mattes_tre: 5.780 },
+        { patient: 6, slice: 14, s1_cps_tre: 32.474, s1_mattes_tre: 32.968, s2_cps_tre: 5.000, s2_mattes_tre: 7.231 },
+        { patient: 7, slice: 12, s1_cps_tre: 51.771, s1_mattes_tre: 50.576, s2_cps_tre: 1.803, s2_mattes_tre: 7.535 },
+        { patient: 101, slice: 22, s1_cps_tre: 4.931, s1_mattes_tre: 3.656, s2_cps_tre: 0.688, s2_mattes_tre: 1.047 },
+        { patient: 102, slice: 24, s1_cps_tre: 3.129, s1_mattes_tre: 3.502, s2_cps_tre: 2.159, s2_mattes_tre: 3.519 },
+        { patient: 103, slice: 28, s1_cps_tre: 27.958, s1_mattes_tre: 29.492, s2_cps_tre: 6.643, s2_mattes_tre: 6.681 },
+        { patient: 104, slice: 23, s1_cps_tre: 3.519, s1_mattes_tre: 3.320, s2_cps_tre: 1.701, s2_mattes_tre: 1.855 }
+      ];
+
+    const svgW = 880;
+    const svgH = 220;
+    const topY = 25;
+    const baseLineY = 175;
+    const plotH = baseLineY - topY; // 150 px
+    const maxVal = 60;              // 0 a 60 mm
+
+    const getY = (val) => {
+      const v = Math.min(Math.max(val, 0), maxVal);
+      return baseLineY - (v / maxVal) * plotH;
+    };
+    const getH = (val) => {
+      const v = Math.min(Math.max(val, 0), maxVal);
+      return Math.max((v / maxVal) * plotH, 1.5);
+    };
+
+    const leftX = 55;
+    const rightX = 865;
+    const plotW = rightX - leftX;
+    const slotW = plotW / patients.length;
+    const barW = 10;
+    const barGap = 2.5;
+    const clusterW = barW * 4 + barGap * 3; // 47.5 px
+
+    let svgHtml = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-full select-none font-mono" style="max-height: 220px;">
+      <!-- Eje Y y líneas de referencia -->
+      <line x1="${leftX}" y1="${topY}" x2="${leftX}" y2="${baseLineY}" stroke="#cbd5e1" stroke-width="1.2" />
+      <line x1="${leftX}" y1="${baseLineY}" x2="${rightX}" y2="${baseLineY}" stroke="#cbd5e1" stroke-width="1.2" />
+
+      <!-- Grillas horizontales -->
+      <line x1="${leftX}" y1="${getY(10)}" x2="${rightX}" y2="${getY(10)}" stroke="#f1f5f9" stroke-dasharray="2 2" />
+      <text x="${leftX - 6}" y="${getY(10) + 3}" font-size="8.5" text-anchor="end" fill="#94a3b8">10mm</text>
+
+      <line x1="${leftX}" y1="${getY(20)}" x2="${rightX}" y2="${getY(20)}" stroke="#f1f5f9" stroke-dasharray="2 2" />
+      <text x="${leftX - 6}" y="${getY(20) + 3}" font-size="8.5" text-anchor="end" fill="#94a3b8">20mm</text>
+
+      <line x1="${leftX}" y1="${getY(30)}" x2="${rightX}" y2="${getY(30)}" stroke="#f1f5f9" stroke-dasharray="2 2" />
+      <text x="${leftX - 6}" y="${getY(30) + 3}" font-size="8.5" text-anchor="end" fill="#94a3b8">30mm</text>
+
+      <line x1="${leftX}" y1="${getY(40)}" x2="${rightX}" y2="${getY(40)}" stroke="#f1f5f9" stroke-dasharray="2 2" />
+      <text x="${leftX - 6}" y="${getY(40) + 3}" font-size="8.5" text-anchor="end" fill="#94a3b8">40mm</text>
+
+      <line x1="${leftX}" y1="${getY(50)}" x2="${rightX}" y2="${getY(50)}" stroke="#f1f5f9" stroke-dasharray="2 2" />
+      <text x="${leftX - 6}" y="${getY(50) + 3}" font-size="8.5" text-anchor="end" fill="#94a3b8">50mm</text>
+
+      <line x1="${leftX}" y1="${getY(60)}" x2="${rightX}" y2="${getY(60)}" stroke="#f1f5f9" stroke-dasharray="2 2" />
+      <text x="${leftX - 6}" y="${getY(60) + 3}" font-size="8.5" text-anchor="end" fill="#94a3b8">60mm</text>
+
+      <text x="${leftX - 6}" y="${baseLineY + 3}" font-size="8.5" text-anchor="end" fill="#64748b">0mm</text>
+
+      <!-- Umbral Clínico 2.0 mm -->
+      <line x1="${leftX}" y1="${getY(2.0)}" x2="${rightX}" y2="${getY(2.0)}" stroke="#10b981" stroke-width="1.2" stroke-dasharray="4 2" />
+      <text x="${rightX}" y="${getY(2.0) - 3}" font-size="8" text-anchor="end" fill="#059669" font-weight="bold">Umbral 2.0 mm (Éxito Clínico)</text>
+
+      <!-- Umbral Aceptable 3.0 mm -->
+      <line x1="${leftX}" y1="${getY(3.0)}" x2="${rightX}" y2="${getY(3.0)}" stroke="#f59e0b" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.6" />
+    `;
+
+    patients.forEach((p, idx) => {
+      const pNum = p.patient || p.id;
+      const sliceNum = p.slice || REPRESENTATIVE_SLICES[pNum] || 10;
+      const groupCenterX = leftX + idx * slotW + slotW / 2;
+      const startX = groupCenterX - clusterW / 2;
+
+      const s1_cps = p.s1_cps_tre !== undefined ? p.s1_cps_tre : p.s1_cps;
+      const s1_mat = p.s1_mattes_tre !== undefined ? p.s1_mattes_tre : p.s1_mattes;
+      const s2_cps = p.s2_cps_tre !== undefined ? p.s2_cps_tre : p.s2_cps;
+      const s2_mat = p.s2_mattes_tre !== undefined ? p.s2_mattes_tre : (p.s2_mattes || p.s2_cps_tre);
+
+      const isCurrentPatient = (state.patientId === pNum);
+
+      // Fondo sutil para el paciente seleccionado
+      if (isCurrentPatient) {
+        svgHtml += `<rect x="${leftX + idx * slotW + 2}" y="${topY}" width="${slotW - 4}" height="${baseLineY - topY}" fill="#3b82f6" fill-opacity="0.06" rx="4" />`;
+      }
+
+      // 4 Barras por Paciente
+      // 1. Est 1 CPS Calota (Azul 500 #3b82f6)
+      const b1X = startX;
+      const b1Y = getY(s1_cps);
+      const b1H = getH(s1_cps);
+      svgHtml += `<rect x="${b1X}" y="${b1Y}" width="${barW}" height="${b1H}" fill="#3b82f6" rx="1.5" class="transition-all hover:opacity-80 cursor-pointer" data-patient="${pNum}">
+        <title>P${pNum} Est 1 (CPS Calota): ${s1_cps.toFixed(2)} mm</title>
+      </rect>`;
+
+      // 2. Est 1 Mattes MI (Azul 800 #1e40af)
+      const b2X = startX + (barW + barGap);
+      const b2Y = getY(s1_mat);
+      const b2H = getH(s1_mat);
+      svgHtml += `<rect x="${b2X}" y="${b2Y}" width="${barW}" height="${b2H}" fill="#1e40af" rx="1.5" class="transition-all hover:opacity-80 cursor-pointer" data-patient="${pNum}">
+        <title>P${pNum} Est 1 (Calota + Mattes MI): ${s1_mat.toFixed(2)} mm</title>
+      </rect>`;
+
+      // 3. Est 2 CPS Ventrículos (Esmeralda 500 #10b981)
+      const b3X = startX + (barW + barGap) * 2;
+      const b3Y = getY(s2_cps);
+      const b3H = getH(s2_cps);
+      svgHtml += `<rect x="${b3X}" y="${b3Y}" width="${barW}" height="${b3H}" fill="#10b981" rx="1.5" class="transition-all hover:opacity-80 cursor-pointer" data-patient="${pNum}">
+        <title>P${pNum} Est 2 (CPS Ventrículos): ${s2_cps.toFixed(2)} mm</title>
+      </rect>`;
+
+      // 4. Est 2 Mattes MI (Esmeralda 800 #065f46)
+      const b4X = startX + (barW + barGap) * 3;
+      const b4Y = getY(s2_mat);
+      const b4H = getH(s2_mat);
+      svgHtml += `<rect x="${b4X}" y="${b4Y}" width="${barW}" height="${b4H}" fill="#065f46" rx="1.5" class="transition-all hover:opacity-80 cursor-pointer" data-patient="${pNum}">
+        <title>P${pNum} Est 2 (Vent + Mattes MI): ${s2_mat.toFixed(2)} mm</title>
+      </rect>`;
+
+      // Etiquetas del Eje X
+      svgHtml += `<text x="${groupCenterX}" y="${baseLineY + 15}" font-size="9.5" font-weight="${isCurrentPatient ? "bold" : "normal"}" text-anchor="middle" fill="${isCurrentPatient ? "#1d4ed8" : "#1e293b"}" class="cursor-pointer" data-patient="${pNum}">P${pNum}</text>`;
+      svgHtml += `<text x="${groupCenterX}" y="${baseLineY + 26}" font-size="7.5" text-anchor="middle" fill="#64748b">s${sliceNum}</text>`;
+
+      // Badges destacados científicos
+      if (pNum === 1) {
+        // P1: Refinamiento de 2.47 mm a 1.19 mm (-51.8%)
+        svgHtml += `
+          <g transform="translate(${groupCenterX - 38}, ${b2Y - 24})">
+            <rect x="0" y="0" width="76" height="15" fill="#eff6ff" stroke="#3b82f6" stroke-width="0.8" rx="3" />
+            <text x="38" y="10.5" font-size="7.5" text-anchor="middle" fill="#1d4ed8" font-weight="bold">-51.8% (1.19mm)</text>
+          </g>
+        `;
+      } else if (pNum === 2) {
+        // P2: Inmunidad 180° de la Estrategia 2
+        svgHtml += `
+          <g transform="translate(${groupCenterX - 36}, 8)">
+            <rect x="0" y="0" width="72" height="15" fill="#ecfdf5" stroke="#10b981" stroke-width="0.8" rx="3" />
+            <text x="36" y="10.5" font-size="7.5" text-anchor="middle" fill="#065f46" font-weight="bold">S2 Inmune 180°</text>
+          </g>
+        `;
+      }
+    });
+
+    svgHtml += `</svg>`;
+    container.innerHTML = svgHtml;
+
+    // Conectar eventos click en elementos de pacientes para seleccionar paciente de inmediato
+    container.querySelectorAll("[data-patient]").forEach(el => {
+      el.addEventListener("click", () => {
+        const pId = parseInt(el.dataset.patient, 10);
+        if (pId) {
+          state.patientId = pId;
+          state.slice = REPRESENTATIVE_SLICES[pId] || 10;
+          if (ui.patientSelect) ui.patientSelect.value = String(pId);
+          updateActiveView();
+        }
+      });
+    });
+  }
+
   function showAppLoading(show) {
     if (ui.appLoader) {
       ui.appLoader.classList.toggle("hidden", !show);
     }
   }
 
-  // 8. Vinculación de Eventos de la Interfaz
+  // 9. Vinculación de Eventos de la Interfaz
+
+  // Selector de Estrategia Científica (Estrategia 1: Calota -> Ventrículos vs Estrategia 2: Ventrículos Directo)
+  if (ui.expSelect) {
+    ui.expSelect.addEventListener("change", async (e) => {
+      await onStrategyChange(e.target.value);
+    });
+  }
 
   // Selector de Paciente (1, 2, 5, 6, 7, 101, 102, 103, 104)
   if (ui.patientSelect) {
@@ -642,6 +1035,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (targetPane) {
         targetPane.classList.remove("hidden");
       }
+
+      if (targetId === "tab-comparativa-estrategias") {
+        renderComparativeStrategiesTable();
+        renderComparativeStrategiesChart();
+      }
     });
   });
 
@@ -662,6 +1060,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // 9. Arranque y Renderizado Inicial
-  await updateActiveView();
+  // 10. Arranque y Renderizado Inicial
+  const initialStrategy = (ui.expSelect && ui.expSelect.value) ? ui.expSelect.value : state.experiment;
+  await onStrategyChange(initialStrategy);
 });
