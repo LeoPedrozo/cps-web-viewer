@@ -24,10 +24,3 @@ Compatible y desplegable al 100% en **GitHub Pages**.
 
 ## Privacidad y Desacoplamiento
 Este repositorio contiene **únicamente el frontend estático y los artefactos de datos procesados** (imágenes optimizadas y archivos JSON numéricos). El código fuente del algoritmo CPS, fórmulas matemáticas y pipelines de optimización residen de forma privada en el repositorio de investigación principal hasta su publicación formal.
-
-## Despliegue en GitHub Pages
-Para publicar en GitHub Pages:
-1. Ir a `Settings` > `Pages`.
-2. En `Build and deployment`, seleccionar `Source: Deploy from a branch`.
-3. Seleccionar la rama `main` (o `gh-pages`) y la carpeta `/ (root)`.
-4. Guardar. La web estará disponible en `https://<usuario>.github.io/<repositorio>/`.
